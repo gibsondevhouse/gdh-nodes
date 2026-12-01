@@ -13,3 +13,6 @@ build/
 # OS / editor noise
 .DS_Store
 Thumbs.db
+
+# Local development plans (kept out of git)
+plans/

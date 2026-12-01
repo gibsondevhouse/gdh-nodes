@@ -47,6 +47,14 @@ After any code edit, always run the fast test suite before asking the user to re
 powershell -ExecutionPolicy Bypass -File scripts\test.ps1
 ```
 
+## Docs, Local Plans & Git Workflow
+
+- **`docs/`** is tracked in Git for permanent, public documentation.
+- **`plans/`** is gitignored and holds local development plans following the integration-branch workflow (see `plans/README.md`):
+  - **Stage** (`plans/stage-NN-<slug>/STAGE.md`) = integration branch `stage/NN-<slug>` + 1 PR into `master`.
+  - **Phase** (`plans/stage-NN-<slug>/phase-MM-<slug>.md`) = branch `stage/NN-phase-MM-<slug>` created off the stage branch and merged back into the stage branch (`git merge --no-ff`).
+  - **Checklist item** = 1 commit on the phase branch (mark `[x]` in the phase file after committing).
+
 ## Workspace Skills
 
 Four specialized skills live in `.agents/skills/` (mirrored at `.claude/skills/`):
