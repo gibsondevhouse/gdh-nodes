@@ -1,0 +1,11 @@
+[project]
+name = "gdh-nodes"
+version = "0.1.0"
+description = "GDH custom nodes for ComfyUI (V3 API)"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.comfy]
+PublisherId = "gdh"
+DisplayName = "GDH Nodes"
+Icon = ""

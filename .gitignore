@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# Junction to .agents/skills (recreated by scripts/setup_links.ps1)
+.claude/skills
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

@@ -1,0 +1,2 @@
+# Add extra pip dependencies here only if truly needed.
+# Do NOT pin or upgrade torch, torchvision, torchaudio, or numpy—ComfyUI's shared .venv already provides them.
