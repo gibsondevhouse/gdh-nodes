@@ -50,10 +50,11 @@ until you remove it.
 ### Strength lock
 
 The `Lock model/clip` toggle keeps each slot's two strengths equal. Switching it on
-copies every slot's `strength_model` into `strength_clip` (including slots that are
-currently hidden), and while it is on, editing either slider mirrors the other for
-that slot. Switching it off leaves the current values alone. The lock adds no input:
-the preference is stored in the node's workflow properties, not in `widgets_values`.
+copies `strength_model` into `strength_clip` for every visible slot, and a slot you add
+while the lock is on is synced as it appears. While it is on, editing either slider
+mirrors the other for that slot. Switching it off leaves the current values alone, and
+hidden slots are never rewritten behind your back. The lock adds no input: the
+preference is stored in the node's workflow properties, not in `widgets_values`.
 
 ### Reordering
 
