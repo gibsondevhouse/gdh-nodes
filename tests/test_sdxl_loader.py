@@ -419,24 +419,46 @@ class TestNodeExecute(unittest.TestCase):
 
 
 class TestFrontendExtension(unittest.TestCase):
-    """The shipped UI script must keep its prompt-safe, both-canvas contract."""
+    """The shipped UI scripts must keep their prompt-safe, both-canvas contract.
 
-    def test_script_tokens(self):
-        script = Path(__file__).resolve().parent.parent / "web" / "sdxl_loader.js"
-        self.assertTrue(script.is_file(), f"missing {script}")
+    Behavioural coverage lives in tests/frontend/sdxl_loader_ui.test.mjs; these
+    checks only guard the wiring that file cannot see.
+    """
 
-        source = script.read_text(encoding="utf-8")
+    @classmethod
+    def setUpClass(cls):
+        cls.web = Path(__file__).resolve().parent.parent / "web"
+
+    def test_glue_wiring(self):
+        glue = self.web / "sdxl_loader.js"
+        self.assertTrue(glue.is_file(), f"missing {glue}")
+
+        source = glue.read_text(encoding="utf-8")
         for token in (
-            '"GDH_SDXLLoader"',
+            "./sdxl_loader_ui.js",
+            "beforeRegisterNodeDef",
+            "onConfigure",
+            "getExtraMenuOptions",
+            "reorderMenuItems",
+        ):
+            self.assertIn(token, source)
+
+    def test_ui_contract_tokens(self):
+        ui = self.web / "sdxl_loader_ui.js"
+        self.assertTrue(ui.is_file(), f"missing {ui}")
+
+        source = ui.read_text(encoding="utf-8")
+        for token in (
             '"+ Add LoRA"',
             '"- Remove LoRA"',
             '"lora_count"',
-            "beforeRegisterNodeDef",
-            "onConfigure",
+            '"Lock model/clip"',
+            "Swap LoRA",
             "serialize: false",
             "options.serialize",
             "beforeChange",
             "afterChange",
+            "LOCK_PROPERTY",
         ):
             self.assertIn(token, source)
 
