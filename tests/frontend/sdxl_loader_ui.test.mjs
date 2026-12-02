@@ -211,17 +211,19 @@ test("turning the lock off stops mirroring", () => {
     assert.equal(findWidget(node, "lora_1_strength_clip").value, 0.3);
 });
 
-test("readLock reconciles a stale toggle with the stored property", () => {
+test("refreshNode reconciles a stale toggle in both directions", () => {
     const node = makeNode({ count: 1 });
     setupNode(node);
 
+    // The property is authoritative, even when the displayed toggle is stale.
     node.properties[LOCK_PROPERTY] = true;
     assert.equal(findWidget(node, LOCK_LABEL).value, false);
     assert.equal(readLock(node), true);
+    refreshNode(node);
     assert.equal(findWidget(node, LOCK_LABEL).value, true);
 
     node.properties[LOCK_PROPERTY] = false;
-    assert.equal(readLock(node), false);
+    refreshNode(node);
     assert.equal(findWidget(node, LOCK_LABEL).value, false);
 });
 

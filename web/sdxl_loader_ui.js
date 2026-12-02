@@ -66,8 +66,9 @@ function syncSlots(node) {
     const count = readCount(node);
     for (let slot = 1; slot <= MAX_LORAS; slot += 1) {
         const visible = slot <= count;
+        const widgets = slotWidgets(node, slot);
         for (const field of SLOT_FIELDS) {
-            setWidgetVisible(findWidget(node, slotWidgetName(slot, field)), visible);
+            setWidgetVisible(widgets[field], visible);
         }
     }
 }
@@ -111,11 +112,15 @@ function withCanvasChange(node, action) {
 // visible slot gets CLIP = model (slots added while locked sync as they
 // appear). While locked, editing either slider mirrors the other.
 
-// The property is the source of truth; the toggle only displays it. Reading
-// the lock also re-syncs the toggle, which covers paste/clone and any state
-// restored after node creation.
+// The property is the source of truth; the toggle only displays it.
 export function readLock(node) {
-    const stored = Boolean(node.properties?.[LOCK_PROPERTY]);
+    return Boolean(node.properties?.[LOCK_PROPERTY]);
+}
+
+// Pull the displayed toggle back in line with the property. Runs after
+// configure(), which is also when pasted/cloned nodes restore properties.
+function syncToggle(node) {
+    const stored = readLock(node);
     const toggle = findWidget(node, LOCK_LABEL);
     if (toggle && toggle.value !== stored) toggle.value = stored;
     return stored;
@@ -156,8 +161,9 @@ function mirrorSlotStrength(node, slot, sourceField) {
 
     const targetField =
         sourceField === "strength_model" ? "strength_clip" : "strength_model";
-    const source = findWidget(node, slotWidgetName(slot, sourceField));
-    const target = findWidget(node, slotWidgetName(slot, targetField));
+    const widgets = slotWidgets(node, slot);
+    const source = widgets[sourceField];
+    const target = widgets[targetField];
     if (!source || !target) return false;
 
     const value = Number(source.value);
@@ -175,8 +181,9 @@ function mirrorSlotStrength(node, slot, sourceField) {
 
 function wrapStrengthWidgets(node) {
     for (let slot = 1; slot <= MAX_LORAS; slot += 1) {
+        const widgets = slotWidgets(node, slot);
         for (const field of STRENGTH_FIELDS) {
-            const widget = findWidget(node, slotWidgetName(slot, field));
+            const widget = widgets[field];
             if (!widget || widget[WRAPPED_FLAG]) continue;
             widget[WRAPPED_FLAG] = true;
 
@@ -294,7 +301,7 @@ export function ensureUi(node) {
 
 export function refreshNode(node) {
     ensureUi(node);
-    readLock(node);
+    syncToggle(node);
     syncSlots(node);
     resizeNode(node);
 }
