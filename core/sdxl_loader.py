@@ -52,14 +52,8 @@ def lora_input_id(slot: int, field: str) -> str:
 
 
 def is_missing_value(value: Any) -> bool:
-    """True for values ComfyUI passes instead of an unresolved/linked input.
-
-    During prompt validation ``execution.get_input_data`` records a linked input
-    as ``(None,)``; a plain ``None`` covers API prompts that send null.
-    """
-    if value is None:
-        return True
-    return isinstance(value, tuple) and len(value) == 1 and value[0] is None
+    """True for an unset value (API prompts may send null for a widget)."""
+    return value is None
 
 
 def clamp_lora_count(lora_count: Any, *, default: int = MAX_LORAS) -> int:
@@ -96,18 +90,19 @@ def _is_zero_strength(entry: LoraEntry) -> bool:
 
 
 def _strength_error(slot: int, label: str, value: Any) -> str | None:
-    """Validate one strength value; ``None`` for valid or unresolved inputs."""
+    """Reject non-finite strengths; ``None`` for valid or unset inputs.
+
+    Range bounds stay ComfyUI's job (it checks ``min``/``max`` natively); only
+    ``NaN`` and infinity slip through its comparisons, so they are caught here.
+    """
     if is_missing_value(value):
         return None
     try:
         numeric = float(value)
     except (TypeError, ValueError):
         return f"LoRA slot {slot} {label} must be a number."
-    if not math.isfinite(numeric) or not (STRENGTH_MIN <= numeric <= STRENGTH_MAX):
-        return (
-            f"LoRA slot {slot} {label} ({numeric}) must be between "
-            f"{STRENGTH_MIN} and {STRENGTH_MAX}."
-        )
+    if not math.isfinite(numeric):
+        return f"LoRA slot {slot} {label} ({numeric}) must be a finite number."
     return None
 
 
@@ -152,23 +147,16 @@ def validate_lora_slots(
 ) -> bool | str:
     """Re-check the slots that will actually load, at execution time.
 
-    ComfyUI's own validation already covers the combo lists and numeric ranges,
-    but it cannot skip hidden/disabled slots and its comparisons let ``NaN``
-    through. This guard covers exactly what the node loads: active slots, their
-    files, and finite strengths. Inactive, ``"None"``, and unresolved values
-    are never reported.
+    ComfyUI's own validation already covers combo lists and numeric ranges, but
+    it cannot skip hidden/disabled slots and its comparisons let ``NaN`` /
+    infinity through. This guard covers exactly what the node loads: active
+    slots, their files, and finite strengths. Inactive, ``"None"``, and unset
+    values are never reported.
     """
     if not isinstance(values, Mapping):
         return True
 
     count = clamp_lora_count(lora_count)
-    if not is_missing_value(lora_count):
-        try:
-            raw_count = int(lora_count)
-        except (TypeError, ValueError):
-            return f"LoRA count must be a whole number between 0 and {MAX_LORAS}."
-        if not 0 <= raw_count <= MAX_LORAS:
-            return f"LoRA count must be between 0 and {MAX_LORAS} (got {raw_count})."
 
     available_loras = set(lora_names or ())
     for slot in range(1, count + 1):

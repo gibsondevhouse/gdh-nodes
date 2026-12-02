@@ -161,6 +161,27 @@ class GDHSDXLLoader(io.ComfyNode):
         )
 
     @classmethod
+    def validate_inputs(
+        cls,
+        lora_1_name: str = NONE_LORA,
+        lora_2_name: str = NONE_LORA,
+        lora_3_name: str = NONE_LORA,
+        lora_4_name: str = NONE_LORA,
+        lora_5_name: str = NONE_LORA,
+    ) -> bool:
+        """Opt only the five LoRA dropdowns out of ComfyUI's eager combo check.
+
+        ComfyUI checks every combo value in the prompt, including slots that are
+        hidden or disabled, so a removed file would block the queue even for a
+        bypassed slot. Naming the ``*_name`` widgets here suppresses that native
+        check for them (inputs named in a validator skip it), and returning
+        ``True`` attaches no error to any of them. Ranges stay native, and the
+        slots that actually load are validated in ``execute`` with one clear
+        error naming the file and slot.
+        """
+        return True
+
+    @classmethod
     def execute(
         cls,
         ckpt_name: str,
