@@ -53,16 +53,21 @@ A slot is skipped when it is disabled, set to `None`, or when **both** strengths
 `0.0`. A single zero strength is respected, so text-encoder-only (`0.0` / `0.8`) and
 model-only (`0.6` / `0.0`) LoRAs still load.
 
-A missing checkpoint is reported by ComfyUI's own input validation (`ckpt_name` is a
-combo), and a linked `ckpt_name` is accepted as usual. A missing LoRA file is reported
-by the node before execution, naming the file and its slot number; inactive slots are
-never checked, so a stale file in a hidden slot cannot block a render. Strengths are
-range-checked (`-2.0`..`2.0`, finite) and `lora_count` is checked against `0`..`5` by the
-node, because inputs named in its validator skip ComfyUI's built-in min/max checks.
+ComfyUI validates every input itself: dropdown values against the file list from the
+last node-definition refresh, and `clip_skip`, `lora_count`, and both strengths against
+their ranges. A linked `ckpt_name` is accepted as usual. Because that dropdown list
+covers hidden and disabled slots too, a LoRA deleted from disk before a refresh can be
+rejected even when its slot is not visible — add slots until it shows (or clear it in
+an API prompt), then refresh node definitions with `R`.
+
+The node also re-checks the slots that will actually load when the prompt runs, just
+before any model is read. That guard names the LoRA file and slot in a single error,
+skips slots that are disabled or set to `None`, and rejects non-finite strengths
+(`NaN` / infinity) that ComfyUI's numeric comparisons let through.
 
 `folder_paths` invalidates its file list when a model directory changes, so newly added
 files usually appear without restarting. Press `R` (Refresh Node Definitions) to rebuild
-the dropdowns and see them on an already-open node.
+the dropdowns on an already-open node.
 
 ## Caching
 
@@ -88,6 +93,6 @@ checkpoint loader in front and wire its `MODEL`/`CLIP` into your sampler instead
 ## Workflow and API use
 
 The node is a normal V3 node with standard widgets. Every input in the tables above is
-part of the API prompt (all are required); the `+ Add LoRA` / `- Remove LoRA` buttons
-are marked `serialize: false` in their widget options, so they are excluded from both
-saved workflows and API prompts.
+part of the API prompt and required, except `vae`, which is optional. The
+`+ Add LoRA` / `- Remove LoRA` buttons are marked `serialize: false` in their widget
+options, so they are excluded from both saved workflows and API prompts.

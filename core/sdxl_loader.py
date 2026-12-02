@@ -150,18 +150,18 @@ def validate_lora_slots(
     lora_count: Any,
     lora_names: Sequence[str],
 ) -> bool | str:
-    """Validate the LoRA widgets before a render starts.
+    """Re-check the slots that will actually load, at execution time.
 
-    Checks the visible-slot count, the active slot files, and the strength
-    ranges (declaring these inputs in ``validate_inputs`` bypasses ComfyUI's
-    built-in min/max and combo checks, so they must be enforced here).
-    Inactive or ``"None"`` slots are never validated, and unresolved (linked)
-    values are skipped rather than treated as errors.
+    ComfyUI's own validation already covers the combo lists and numeric ranges,
+    but it cannot skip hidden/disabled slots and its comparisons let ``NaN``
+    through. This guard covers exactly what the node loads: active slots, their
+    files, and finite strengths. Inactive, ``"None"``, and unresolved values
+    are never reported.
     """
     if not isinstance(values, Mapping):
         return True
 
-    count = clamp_lora_count(lora_count, default=1)
+    count = clamp_lora_count(lora_count)
     if not is_missing_value(lora_count):
         try:
             raw_count = int(lora_count)

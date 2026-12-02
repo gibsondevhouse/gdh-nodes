@@ -161,44 +161,6 @@ class GDHSDXLLoader(io.ComfyNode):
         )
 
     @classmethod
-    def validate_inputs(
-        cls,
-        lora_count: int = 1,
-        lora_1_enabled: bool = True,
-        lora_1_name: str = NONE_LORA,
-        lora_1_strength_model: float | None = 1.0,
-        lora_1_strength_clip: float | None = 1.0,
-        lora_2_enabled: bool = True,
-        lora_2_name: str = NONE_LORA,
-        lora_2_strength_model: float | None = 1.0,
-        lora_2_strength_clip: float | None = 1.0,
-        lora_3_enabled: bool = True,
-        lora_3_name: str = NONE_LORA,
-        lora_3_strength_model: float | None = 1.0,
-        lora_3_strength_clip: float | None = 1.0,
-        lora_4_enabled: bool = True,
-        lora_4_name: str = NONE_LORA,
-        lora_4_strength_model: float | None = 1.0,
-        lora_4_strength_clip: float | None = 1.0,
-        lora_5_enabled: bool = True,
-        lora_5_name: str = NONE_LORA,
-        lora_5_strength_model: float | None = 1.0,
-        lora_5_strength_clip: float | None = 1.0,
-    ) -> bool | str:
-        """Validate only the LoRA widgets.
-
-        ``ckpt_name``, ``vae`` and ``clip_skip`` are deliberately absent: any
-        input named here loses ComfyUI's built-in combo/min/max checks, so those
-        three stay native (which also lets a linked ``ckpt_name`` validate).
-        """
-        values = {
-            name: value
-            for name, value in locals().items()
-            if name != "cls" and name != "lora_count"
-        }
-        return validate_lora_slots(values, lora_count, _lora_names())
-
-    @classmethod
     def execute(
         cls,
         ckpt_name: str,
@@ -207,7 +169,18 @@ class GDHSDXLLoader(io.ComfyNode):
         lora_count: int = 1,
         **lora_values: Any,
     ) -> io.NodeOutput:
-        """Expand into native loader nodes and return MODEL/CLIP/VAE."""
+        """Expand into native loader nodes and return MODEL/CLIP/VAE.
+
+        Validation lives here rather than in ``validate_inputs``: naming inputs
+        in a validator disables ComfyUI's native combo/min/max checks for them
+        and repeats any error once per declared input. Raising here keeps one
+        error, attributed to this node, and still happens before any model is
+        loaded.
+        """
+        problem = validate_lora_slots(lora_values, lora_count, _lora_names())
+        if problem is not True:
+            raise ValueError(problem)
+
         loras = extract_active_loras(lora_values, lora_count)
         graph, outputs = build_sdxl_loader_graph(
             ckpt_name,
