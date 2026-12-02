@@ -114,6 +114,6 @@ checkpoint loader in front and wire its `MODEL`/`CLIP` into your sampler instead
 
 The node is a normal V3 node with standard widgets. Every input in the tables above is
 part of the API prompt and required, except `vae`, which is optional. The
-`+ Add LoRA` / `- Remove LoRA` buttons, the strength lock, and the reorder menu are
-UI-only: their widgets are marked `serialize: false`, so they are excluded from both
-saved workflows and API prompts and never shift the stored slot values.
+`+ Add LoRA` / `- Remove LoRA` buttons and the strength lock are UI-only controls
+marked `serialize: false`, and the reorder menu is UI-only too; none of them adds an
+input or shifts the stored slot values.
