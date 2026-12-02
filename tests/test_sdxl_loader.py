@@ -168,7 +168,7 @@ class TestExtractActiveLoras(unittest.TestCase):
         values = {
             "lora_1_name": "a.safetensors",
             "lora_1_strength_model": None,
-            "lora_1_strength_clip": (None,),
+            "lora_1_strength_clip": None,
         }
         entries = extract_active_loras(values, lora_count=1)
         self.assertEqual(entries, [LoraEntry(1, "a.safetensors", 1.0, 1.0)])

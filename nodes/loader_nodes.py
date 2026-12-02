@@ -192,11 +192,11 @@ class GDHSDXLLoader(io.ComfyNode):
     ) -> io.NodeOutput:
         """Expand into native loader nodes and return MODEL/CLIP/VAE.
 
-        Validation lives here rather than in ``validate_inputs``: naming inputs
-        in a validator disables ComfyUI's native combo/min/max checks for them
-        and repeats any error once per declared input. Raising here keeps one
-        error, attributed to this node, and still happens before any model is
-        loaded.
+        The five dropdowns are opted out of ComfyUI's eager combo check in
+        ``validate_inputs`` so bypassed slots cannot block a queue. The slots
+        that really load are checked here (file exists, finite strengths) and
+        fail with one error naming the file and slot, before this node's loader
+        subgraph runs.
         """
         problem = validate_lora_slots(lora_values, lora_count, _lora_names())
         if problem is not True:
