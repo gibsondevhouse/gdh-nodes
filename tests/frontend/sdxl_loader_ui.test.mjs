@@ -229,6 +229,37 @@ test("refreshNode reconciles a stale toggle in both directions", () => {
     assert.equal(findWidget(node, LOCK_LABEL).value, false);
 });
 
+test("a strength widget that arrives after setup is wrapped on refresh", () => {
+    const node = makeNode();
+    const late = findWidget(node, "lora_1_strength_model");
+    const index = node.widgets.indexOf(late);
+    node.widgets.splice(index, 1);
+    setupNode(node);
+
+    // Nodes 2.0 can deliver a widget after setup; configure() refreshes later.
+    node.widgets.splice(index, 0, late);
+    refreshNode(node);
+    fire(findWidget(node, LOCK_LABEL), true);
+
+    fire(late, 0.25);
+    assert.equal(findWidget(node, "lora_1_strength_clip").value, 0.25);
+});
+
+test("wrapping preserves an existing strength callback exactly once", () => {
+    const node = makeNode();
+    const model = findWidget(node, "lora_1_strength_model");
+    let calls = 0;
+    model.callback = () => {
+        calls += 1;
+    };
+    setupNode(node);
+    fire(findWidget(node, LOCK_LABEL), true);
+
+    fire(model, -0.4);
+    assert.equal(calls, 1);
+    assert.equal(findWidget(node, "lora_1_strength_clip").value, -0.4);
+});
+
 test("a stored lock is restored on reload without touching saved values", () => {
     const node = makeNode({ count: 2 });
     setStrength(node, 1, 0.6, 0.55);
