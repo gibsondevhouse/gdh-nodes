@@ -1,5 +1,6 @@
 """Unit tests for the GDH SDXL loader core helpers and V3 node."""
 
+import inspect
 import math
 import unittest
 from pathlib import Path
@@ -200,12 +201,10 @@ class TestValidateLoraSlots(unittest.TestCase):
         values = _slot_values(3, name="gone.safetensors")
         self.assertIs(validate_lora_slots(values, 2, ["None"]), True)
 
-    def test_count_bounds(self):
-        for bad_count in (99, -1):
-            message = validate_lora_slots({}, bad_count, ["None"])
-            self.assertIsInstance(message, str)
-            self.assertIn("LoRA count", message)
-        self.assertIsInstance(validate_lora_slots({}, "many", ["None"]), str)
+    def test_count_is_clamped_here_because_native_checks_bounds(self):
+        self.assertIs(validate_lora_slots({}, 99, ["None"]), True)
+        self.assertIs(validate_lora_slots({}, -1, ["None"]), True)
+        self.assertIs(validate_lora_slots({}, "many", ["None"]), True)
 
     def test_count_none_matches_execution(self):
         # extract_active_loras treats a missing count as MAX_LORAS, so validation
@@ -215,8 +214,9 @@ class TestValidateLoraSlots(unittest.TestCase):
         self.assertIsInstance(message, str)
         self.assertIn("slot 3", message)
 
-    def test_strength_bounds_and_non_finite(self):
-        for bad in (-2.5, 2.5, math.nan, math.inf):
+    def test_non_finite_strengths_rejected(self):
+        # Range bounds are native; only NaN/infinity slip through its comparisons.
+        for bad in (math.nan, math.inf, -math.inf):
             message = validate_lora_slots(
                 {**_slot_values(1, name="a.safetensors"), "lora_1_strength_model": bad},
                 1,
@@ -224,6 +224,16 @@ class TestValidateLoraSlots(unittest.TestCase):
             )
             self.assertIsInstance(message, str, f"{bad!r} should be rejected")
             self.assertIn("model strength", message)
+
+    def test_out_of_range_strength_is_native_not_ours(self):
+        self.assertIs(
+            validate_lora_slots(
+                {**_slot_values(1, name="a.safetensors"), "lora_1_strength_model": 2.5},
+                1,
+                ["None", "a.safetensors"],
+            ),
+            True,
+        )
 
     def test_non_numeric_strength(self):
         message = validate_lora_slots(
@@ -234,11 +244,11 @@ class TestValidateLoraSlots(unittest.TestCase):
         self.assertIsInstance(message, str)
         self.assertIn("must be a number", message)
 
-    def test_linked_strengths_are_skipped_not_errors(self):
+    def test_unset_strengths_are_skipped_not_errors(self):
         values = {
             "lora_1_name": "a.safetensors",
             "lora_1_strength_model": None,
-            "lora_1_strength_clip": (None,),
+            "lora_1_strength_clip": None,
         }
         self.assertIs(validate_lora_slots(values, 1, ["None", "a.safetensors"]), True)
 
@@ -255,15 +265,19 @@ class TestValidateLoraSlots(unittest.TestCase):
 
 
 class TestExecuteValidation(unittest.TestCase):
-    """Slot checks run in execute, so there is no validator to duplicate errors."""
+    """Only dropdowns are opted out; slot checks run once in execute."""
 
-    def test_node_has_no_validate_inputs_override(self):
-        # Declaring one would disable native combo/range checks for every input
-        # it names and repeat each error once per declared parameter.
-        self.assertFalse(
-            "validate_inputs" in GDHSDXLLoader.__dict__,
-            "validation belongs in execute(), not validate_inputs()",
+    def test_validate_inputs_only_opts_out_the_five_dropdowns(self):
+        parameters = inspect.signature(GDHSDXLLoader.validate_inputs).parameters
+        self.assertEqual(
+            list(parameters),
+            [f"lora_{slot}_name" for slot in range(1, MAX_LORAS + 1)],
         )
+        self.assertFalse(
+            any(param.kind is inspect.Parameter.VAR_KEYWORD for param in parameters.values())
+        )
+        # A stale value must never produce a validation error, hidden or not.
+        self.assertIs(GDHSDXLLoader.validate_inputs(lora_1_name="gone.safetensors"), True)
 
     def test_defaults_pass(self):
         output = GDHSDXLLoader.execute(ckpt_name="sdxl.safetensors")
@@ -278,6 +292,28 @@ class TestExecuteValidation(unittest.TestCase):
             lora_1_strength_clip=None,
         )
         self.assertEqual(_graph_ids(output.expand), ["ckpt"])
+
+    def test_hidden_slot_with_missing_file_does_not_block(self):
+        with patch.object(loader_nodes, "_lora_names", return_value=list(_FAKE_LORAS)):
+            output = GDHSDXLLoader.execute(
+                ckpt_name="sdxl.safetensors",
+                lora_count=1,
+                lora_1_name="a.safetensors",
+                lora_2_name="gone.safetensors",
+                lora_2_enabled=True,
+            )
+        self.assertEqual(_graph_ids(output.expand), ["ckpt", "lora_1"])
+
+    def test_disabled_slot_with_missing_file_does_not_block(self):
+        with patch.object(loader_nodes, "_lora_names", return_value=list(_FAKE_LORAS)):
+            output = GDHSDXLLoader.execute(
+                ckpt_name="sdxl.safetensors",
+                lora_count=2,
+                lora_1_name="a.safetensors",
+                lora_2_name="gone.safetensors",
+                lora_2_enabled=False,
+            )
+        self.assertEqual(_graph_ids(output.expand), ["ckpt", "lora_1"])
 
     def test_missing_lora_reports_slot_once(self):
         with patch.object(loader_nodes, "_lora_names", return_value=list(_FAKE_LORAS)):
