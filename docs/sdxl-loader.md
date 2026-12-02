@@ -31,7 +31,9 @@ input socket, so a hidden slot can never hold a dangling link. `ckpt_name`, `vae
 Both strengths use ComfyUI's numeric field, the same widget as KSampler's
 `steps`/`cfg`: click a value and drag left or right to scrub it, or click it to type
 an exact number. A slider display is deliberately not used because its track pairs
-with a plain number field in Nodes 2.0, which has no drag-to-scrub gesture.
+with a plain number field in Nodes 2.0, which has no drag-to-scrub gesture. In Nodes
+2.0 the numeric field still fills proportionally behind the value, so the level stays
+visible at a glance.
 
 ## Outputs
 
@@ -61,7 +63,7 @@ field mirrors the other for that slot. Switching it off leaves the current value
 alone, and hidden slots are never rewritten behind your back. The lock adds no input:
 the preference is stored in the node's workflow properties, not in `widgets_values`.
 Mirroring rides on the standard widget callback, which both the legacy canvas and
-Nodes 2.0 call for a strength edit.
+Nodes 2.0 call for a strength edit (verified against frontend 1.59.15).
 
 ### Reordering
 
