@@ -111,6 +111,15 @@ class TestSDXLLoaderSchema(unittest.TestCase):
                 # No finer rounding than the step, so typed == dragged values.
                 self.assertIn(strength.round, (None, 0.05))
 
+    def test_strengths_use_the_scrubbable_number_widget(self):
+        # A slider display is a track plus a plain number field in Nodes 2.0,
+        # which has no drag-to-scrub; the number widget is what KSampler uses
+        # and supports the gesture in both canvases.
+        for slot in (1, MAX_LORAS):
+            for field in ("strength_model", "strength_clip"):
+                strength = _input_by_id(self.schema, f"lora_{slot}_{field}")
+                self.assertEqual(strength.display_mode, "number")
+
     def test_all_slot_widgets_are_socketless(self):
         self.assertTrue(_input_by_id(self.schema, "lora_count").socketless)
         for slot in range(1, MAX_LORAS + 1):
