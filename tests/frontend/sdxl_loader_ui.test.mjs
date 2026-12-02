@@ -236,13 +236,30 @@ test("a strength widget that arrives after setup is wrapped on refresh", () => {
     node.widgets.splice(index, 1);
     setupNode(node);
 
-    // Nodes 2.0 can deliver a widget after setup; configure() refreshes later.
+    // Restored or replaced widgets can miss the first wrap; refresh covers them.
     node.widgets.splice(index, 0, late);
     refreshNode(node);
     fire(findWidget(node, LOCK_LABEL), true);
 
     fire(late, 0.25);
     assert.equal(findWidget(node, "lora_1_strength_clip").value, 0.25);
+});
+
+test("refreshing does not double-wrap an existing strength callback", () => {
+    const node = makeNode();
+    const model = findWidget(node, "lora_1_strength_model");
+    let calls = 0;
+    model.callback = () => {
+        calls += 1;
+    };
+    setupNode(node);
+    refreshNode(node);
+    refreshNode(node);
+    fire(findWidget(node, LOCK_LABEL), true);
+
+    fire(model, 0.15);
+    assert.equal(calls, 1);
+    assert.equal(findWidget(node, "lora_1_strength_clip").value, 0.15);
 });
 
 test("wrapping preserves an existing strength callback exactly once", () => {
