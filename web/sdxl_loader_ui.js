@@ -183,8 +183,8 @@ function mirrorSlotStrength(node, slot, sourceField) {
 // legacy canvas from the concrete widget's setValue(), and Nodes 2.0 from its
 // Vue update handler (processedWidgetRenderModel.createWidgetUpdateHandler)
 // after writing the live widget. Wrapping the callback therefore mirrors in
-// both canvases without a second renderer-specific path. Verified against the
-// frontend shipped with ComfyUI 0.18.2 (comfyui_frontend_package 1.59.15).
+// both canvases without a second renderer-specific path. Verified against
+// comfyui_frontend_package 1.59.15.
 function wrapStrengthWidgets(node) {
     for (let slot = 1; slot <= MAX_LORAS; slot += 1) {
         const widgets = slotWidgets(node, slot);
@@ -320,7 +320,7 @@ export function setupNode(node, retries = 2) {
     ensureUi(node);
     if (!findWidget(node, COUNT_WIDGET)) {
         if (retries > 0) {
-            // In Nodes 2.0 widgets can land a tick after node creation.
+            // Some frontend builds can deliver widgets a tick after creation.
             setTimeout(() => setupNode(node, retries - 1), 0);
         }
         return;
