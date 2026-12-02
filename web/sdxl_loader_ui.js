@@ -23,6 +23,14 @@ export function findWidget(node, name) {
     return (node.widgets ?? []).find((widget) => widget.name === name);
 }
 
+export function slotWidgets(node, slot) {
+    const widgets = {};
+    for (const field of SLOT_FIELDS) {
+        widgets[field] = findWidget(node, slotWidgetName(slot, field));
+    }
+    return widgets;
+}
+
 export function setWidgetVisible(widget, visible) {
     if (!widget) return;
     // Set both: deriveWidgetVisibility() reads widget.hidden ?? options.hidden,
@@ -73,14 +81,37 @@ export function resizeNode(node) {
     markDirty(node);
 }
 
+// --- Change tracking -----------------------------------------------------
+// This frontend's ChangeTracker listens to the canvas `before-change` /
+// `after-change` events, not to graph.beforeChange(). ComfyUI's own row
+// changes do both, so mirror that and fall back on older builds.
+
+function emitChange(node, before) {
+    const graph = node.graph;
+    if (before) graph?.beforeChange?.();
+    else graph?.afterChange?.();
+
+    graph?.canvasAction?.((canvas) => {
+        const emit = before ? canvas?.emitBeforeChange : canvas?.emitAfterChange;
+        emit?.call(canvas);
+    });
+}
+
+export function withCanvasChange(node, action) {
+    emitChange(node, true);
+    try {
+        return action();
+    } finally {
+        emitChange(node, false);
+    }
+}
+
 // --- Strength lock -------------------------------------------------------
-// Model strength is the master value when the lock is switched on: every slot
-// (visible or hidden) gets CLIP = model. While locked, editing either slider
-// mirrors the other for that slot.
+// Model strength is the master value when the lock is switched on: every
+// visible slot gets CLIP = model (slots added while locked sync as they
+// appear). While locked, editing either slider mirrors the other.
 
 export function readLock(node) {
-    const toggle = findWidget(node, LOCK_LABEL);
-    if (toggle) return Boolean(toggle.value);
     return Boolean(node.properties?.[LOCK_PROPERTY]);
 }
 
@@ -91,11 +122,10 @@ export function writeLock(node, enabled) {
     if (toggle) toggle.value = Boolean(enabled);
 }
 
-export function syncAllStrengths(node) {
+export function syncVisibleStrengths(node) {
     let changed = false;
-    for (let slot = 1; slot <= MAX_LORAS; slot += 1) {
-        const model = findWidget(node, slotWidgetName(slot, "strength_model"));
-        const clip = findWidget(node, slotWidgetName(slot, "strength_clip"));
+    for (let slot = 1; slot <= readCount(node); slot += 1) {
+        const { strength_model: model, strength_clip: clip } = slotWidgets(node, slot);
         if (!model || !clip) continue;
         const value = Number(model.value);
         if (Number.isFinite(value) && clip.value !== value) {
@@ -108,9 +138,11 @@ export function syncAllStrengths(node) {
 }
 
 export function setLock(node, enabled) {
-    writeLock(node, enabled);
-    if (enabled) syncAllStrengths(node);
-    markDirty(node);
+    withCanvasChange(node, () => {
+        writeLock(node, enabled);
+        if (enabled) syncVisibleStrengths(node);
+        markDirty(node);
+    });
 }
 
 export function mirrorSlotStrength(node, slot, sourceField) {
@@ -155,13 +187,12 @@ export function wrapStrengthWidgets(node) {
 // --- Slot count ----------------------------------------------------------
 
 export function applyCount(node, nextValue) {
-    // Record the change so Ctrl+Z and the unsaved-changes marker see it.
-    node.graph?.beforeChange?.();
-    writeCount(node, nextValue);
-    if (readLock(node)) syncAllStrengths(node);
-    syncSlots(node);
-    resizeNode(node);
-    node.graph?.afterChange?.();
+    withCanvasChange(node, () => {
+        writeCount(node, nextValue);
+        if (readLock(node)) syncVisibleStrengths(node);
+        syncSlots(node);
+        resizeNode(node);
+    });
 }
 
 // --- Reordering ----------------------------------------------------------
@@ -171,19 +202,17 @@ export function applyCount(node, nextValue) {
 export function swapSlots(node, slotA, slotB) {
     if (slotA === slotB) return false;
 
-    const pairs = SLOT_FIELDS.map((field) => [
-        findWidget(node, slotWidgetName(slotA, field)),
-        findWidget(node, slotWidgetName(slotB, field)),
-    ]);
-    if (pairs.some(([first, second]) => !first || !second)) return false;
+    const first = slotWidgets(node, slotA);
+    const second = slotWidgets(node, slotB);
+    if (SLOT_FIELDS.some((field) => !first[field] || !second[field])) return false;
 
-    node.graph?.beforeChange?.();
-    for (const [first, second] of pairs) {
-        const value = first.value;
-        first.value = second.value;
-        second.value = value;
-    }
-    node.graph?.afterChange?.();
+    withCanvasChange(node, () => {
+        for (const field of SLOT_FIELDS) {
+            const value = first[field].value;
+            first[field].value = second[field].value;
+            second[field].value = value;
+        }
+    });
     markDirty(node);
     return true;
 }
@@ -202,6 +231,12 @@ export function reorderMenuItems(node) {
     return items;
 }
 
+export function appendReorderItems(node, options) {
+    if (!Array.isArray(options)) return options;
+    options.push(...reorderMenuItems(node));
+    return options;
+}
+
 // --- Wiring --------------------------------------------------------------
 
 function finalizeUiWidget(widget) {
@@ -213,51 +248,41 @@ function finalizeUiWidget(widget) {
     widget.options.serialize = false;
 }
 
+function addUiWidget(node, type, name, value, callback) {
+    if (typeof node.addWidget !== "function") return undefined;
+    const widget = node.addWidget(type, name, value, callback, {
+        serialize: false,
+        socketless: true,
+    });
+    finalizeUiWidget(widget);
+    return widget;
+}
+
 export function ensureUi(node) {
     node.widgets ??= [];
-    if (typeof node.addWidget !== "function") return;
-
-    const uiOptions = { serialize: false, socketless: true };
 
     if (!findWidget(node, LOCK_LABEL)) {
-        const toggle = node.addWidget(
+        addUiWidget(
+            node,
             "toggle",
             LOCK_LABEL,
             Boolean(node.properties?.[LOCK_PROPERTY]),
             (value) => setLock(node, value),
-            { ...uiOptions },
         );
-        finalizeUiWidget(toggle);
     }
 
     if (!findWidget(node, ADD_LABEL)) {
-        finalizeUiWidget(
-            node.addWidget(
-                "button",
-                ADD_LABEL,
-                null,
-                () => {
-                    const count = readCount(node);
-                    if (count < MAX_LORAS) applyCount(node, count + 1);
-                },
-                { ...uiOptions },
-            ),
-        );
+        addUiWidget(node, "button", ADD_LABEL, null, () => {
+            const count = readCount(node);
+            if (count < MAX_LORAS) applyCount(node, count + 1);
+        });
     }
 
     if (!findWidget(node, REMOVE_LABEL)) {
-        finalizeUiWidget(
-            node.addWidget(
-                "button",
-                REMOVE_LABEL,
-                null,
-                () => {
-                    const count = readCount(node);
-                    if (count > 0) applyCount(node, count - 1);
-                },
-                { ...uiOptions },
-            ),
-        );
+        addUiWidget(node, "button", REMOVE_LABEL, null, () => {
+            const count = readCount(node);
+            if (count > 0) applyCount(node, count - 1);
+        });
     }
 }
 

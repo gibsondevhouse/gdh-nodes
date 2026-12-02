@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 import {
     NODE_ID,
     READY_FLAG,
-    reorderMenuItems,
+    appendReorderItems,
     refreshNode,
     setupNode,
 } from "./sdxl_loader_ui.js";
@@ -37,7 +37,7 @@ app.registerExtension({
         const getExtraMenuOptions = nodeType.prototype.getExtraMenuOptions;
         nodeType.prototype.getExtraMenuOptions = function (canvas, options) {
             const result = getExtraMenuOptions?.call(this, canvas, options);
-            if (Array.isArray(options)) options.push(...reorderMenuItems(this));
+            appendReorderItems(this, options);
             return result;
         };
     },

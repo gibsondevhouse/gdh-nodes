@@ -439,7 +439,7 @@ class TestFrontendExtension(unittest.TestCase):
             "beforeRegisterNodeDef",
             "onConfigure",
             "getExtraMenuOptions",
-            "reorderMenuItems",
+            "appendReorderItems",
         ):
             self.assertIn(token, source)
 
