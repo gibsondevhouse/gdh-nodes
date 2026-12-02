@@ -211,6 +211,20 @@ test("turning the lock off stops mirroring", () => {
     assert.equal(findWidget(node, "lora_1_strength_clip").value, 0.3);
 });
 
+test("readLock reconciles a stale toggle with the stored property", () => {
+    const node = makeNode({ count: 1 });
+    setupNode(node);
+
+    node.properties[LOCK_PROPERTY] = true;
+    assert.equal(findWidget(node, LOCK_LABEL).value, false);
+    assert.equal(readLock(node), true);
+    assert.equal(findWidget(node, LOCK_LABEL).value, true);
+
+    node.properties[LOCK_PROPERTY] = false;
+    assert.equal(readLock(node), false);
+    assert.equal(findWidget(node, LOCK_LABEL).value, false);
+});
+
 test("a stored lock is restored on reload without touching saved values", () => {
     const node = makeNode({ count: 2 });
     setStrength(node, 1, 0.6, 0.55);

@@ -5,9 +5,9 @@
 export const NODE_ID = "GDH_SDXLLoader";
 export const MAX_LORAS = 5;
 export const SLOT_FIELDS = ["enabled", "name", "strength_model", "strength_clip"];
-export const STRENGTH_FIELDS = ["strength_model", "strength_clip"];
+const STRENGTH_FIELDS = ["strength_model", "strength_clip"];
 
-export const COUNT_WIDGET = "lora_count";
+const COUNT_WIDGET = "lora_count";
 export const ADD_LABEL = "+ Add LoRA";
 export const REMOVE_LABEL = "- Remove LoRA";
 export const LOCK_LABEL = "Lock model/clip";
@@ -17,13 +17,13 @@ export const READY_FLAG = "__gdhSdxlLoaderReady";
 const SYNC_GUARD = "__gdhSdxlLoaderSyncing";
 const WRAPPED_FLAG = "__gdhSdxlLoaderStrengthWrapped";
 
-export const slotWidgetName = (slot, field) => `lora_${slot}_${field}`;
+const slotWidgetName = (slot, field) => `lora_${slot}_${field}`;
 
 export function findWidget(node, name) {
     return (node.widgets ?? []).find((widget) => widget.name === name);
 }
 
-export function slotWidgets(node, slot) {
+function slotWidgets(node, slot) {
     const widgets = {};
     for (const field of SLOT_FIELDS) {
         widgets[field] = findWidget(node, slotWidgetName(slot, field));
@@ -31,7 +31,7 @@ export function slotWidgets(node, slot) {
     return widgets;
 }
 
-export function setWidgetVisible(widget, visible) {
+function setWidgetVisible(widget, visible) {
     if (!widget) return;
     // Set both: deriveWidgetVisibility() reads widget.hidden ?? options.hidden,
     // and the two canvases consult them at different times.
@@ -40,25 +40,25 @@ export function setWidgetVisible(widget, visible) {
     widget.options.hidden = !visible;
 }
 
-export function readCount(node) {
+function readCount(node) {
     const widget = findWidget(node, COUNT_WIDGET);
     const value = Number(widget?.value);
     if (!Number.isFinite(value)) return 1;
     return Math.min(MAX_LORAS, Math.max(0, Math.round(value)));
 }
 
-export function writeCount(node, value) {
+function writeCount(node, value) {
     const widget = findWidget(node, COUNT_WIDGET);
     if (!widget) return;
     widget.value = Math.min(MAX_LORAS, Math.max(0, value));
 }
 
-export function markDirty(node) {
+function markDirty(node) {
     node.setDirtyCanvas?.(true, true);
     node.graph?.setDirtyCanvas?.(true, true);
 }
 
-export function syncSlots(node) {
+function syncSlots(node) {
     // lora_count only carries the visible slot count, so it stays hidden even
     // though it is the value the buttons write to.
     setWidgetVisible(findWidget(node, COUNT_WIDGET), false);
@@ -72,7 +72,7 @@ export function syncSlots(node) {
     }
 }
 
-export function resizeNode(node) {
+function resizeNode(node) {
     if (typeof node.computeSize !== "function" || typeof node.setSize !== "function") return;
     // Hidden widgets drop out of computeSize, so re-apply its minimum width
     // while keeping whatever width the user dragged the node to.
@@ -97,7 +97,7 @@ function emitChange(node, before) {
     });
 }
 
-export function withCanvasChange(node, action) {
+function withCanvasChange(node, action) {
     emitChange(node, true);
     try {
         return action();
@@ -111,18 +111,24 @@ export function withCanvasChange(node, action) {
 // visible slot gets CLIP = model (slots added while locked sync as they
 // appear). While locked, editing either slider mirrors the other.
 
+// The property is the source of truth; the toggle only displays it. Reading
+// the lock also re-syncs the toggle, which covers paste/clone and any state
+// restored after node creation.
 export function readLock(node) {
-    return Boolean(node.properties?.[LOCK_PROPERTY]);
+    const stored = Boolean(node.properties?.[LOCK_PROPERTY]);
+    const toggle = findWidget(node, LOCK_LABEL);
+    if (toggle && toggle.value !== stored) toggle.value = stored;
+    return stored;
 }
 
-export function writeLock(node, enabled) {
+function writeLock(node, enabled) {
     node.properties ??= {};
     node.properties[LOCK_PROPERTY] = Boolean(enabled);
     const toggle = findWidget(node, LOCK_LABEL);
     if (toggle) toggle.value = Boolean(enabled);
 }
 
-export function syncVisibleStrengths(node) {
+function syncVisibleStrengths(node) {
     let changed = false;
     for (let slot = 1; slot <= readCount(node); slot += 1) {
         const { strength_model: model, strength_clip: clip } = slotWidgets(node, slot);
@@ -137,7 +143,7 @@ export function syncVisibleStrengths(node) {
     return changed;
 }
 
-export function setLock(node, enabled) {
+function setLock(node, enabled) {
     withCanvasChange(node, () => {
         writeLock(node, enabled);
         if (enabled) syncVisibleStrengths(node);
@@ -145,7 +151,7 @@ export function setLock(node, enabled) {
     });
 }
 
-export function mirrorSlotStrength(node, slot, sourceField) {
+function mirrorSlotStrength(node, slot, sourceField) {
     if (!readLock(node) || node[SYNC_GUARD]) return false;
 
     const targetField =
@@ -167,7 +173,7 @@ export function mirrorSlotStrength(node, slot, sourceField) {
     return true;
 }
 
-export function wrapStrengthWidgets(node) {
+function wrapStrengthWidgets(node) {
     for (let slot = 1; slot <= MAX_LORAS; slot += 1) {
         for (const field of STRENGTH_FIELDS) {
             const widget = findWidget(node, slotWidgetName(slot, field));
@@ -286,16 +292,9 @@ export function ensureUi(node) {
     }
 }
 
-function applyStoredLock(node) {
-    const stored = node.properties?.[LOCK_PROPERTY];
-    if (stored === undefined) return;
-    const toggle = findWidget(node, LOCK_LABEL);
-    if (toggle && toggle.value !== Boolean(stored)) toggle.value = Boolean(stored);
-}
-
 export function refreshNode(node) {
     ensureUi(node);
-    applyStoredLock(node);
+    readLock(node);
     syncSlots(node);
     resizeNode(node);
 }
