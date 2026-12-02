@@ -28,6 +28,11 @@ Per LoRA slot (`lora_1_*` … `lora_5_*`):
 input socket, so a hidden slot can never hold a dangling link. `ckpt_name`, `vae`, and
 `clip_skip` remain normal inputs and can be converted to links.
 
+Both strengths use ComfyUI's numeric field, the same widget as KSampler's
+`steps`/`cfg`: click a value and drag left or right to scrub it, or click it to type
+an exact number. A slider display is deliberately not used because its track pairs
+with a plain number field in Nodes 2.0, which has no drag-to-scrub gesture.
+
 ## Outputs
 
 | Output | Meaning |
@@ -51,10 +56,12 @@ until you remove it.
 
 The `Lock model/clip` toggle keeps each slot's two strengths equal. Switching it on
 copies `strength_model` into `strength_clip` for every visible slot, and a slot you add
-while the lock is on is synced as it appears. While it is on, editing either slider
-mirrors the other for that slot. Switching it off leaves the current values alone, and
-hidden slots are never rewritten behind your back. The lock adds no input: the
-preference is stored in the node's workflow properties, not in `widgets_values`.
+while the lock is on is synced as it appears. While it is on, editing either strength
+field mirrors the other for that slot. Switching it off leaves the current values
+alone, and hidden slots are never rewritten behind your back. The lock adds no input:
+the preference is stored in the node's workflow properties, not in `widgets_values`.
+Mirroring rides on the standard widget callback, which both the legacy canvas and
+Nodes 2.0 call for a strength edit.
 
 ### Reordering
 
@@ -94,7 +101,7 @@ runs is only re-checked once the prompt changes.
 The node expands into native ComfyUI nodes at execution time —
 `CheckpointLoaderSimple` → optional `CLIPSetLastLayer` → one `LoraLoader` per active
 slot — using stable internal ids. ComfyUI's subgraph cache therefore reuses the
-checkpoint and every unchanged LoRA when you only tweak a downstream slider: moving
+checkpoint and every unchanged LoRA when you only tweak a downstream strength: moving
 LoRA #3 does not reload the SDXL checkpoint.
 
 `clip_skip = -1` adds no `CLIPSetLastLayer` node at all, so leaving it alone changes
