@@ -307,6 +307,9 @@ export function ensureUi(node) {
 export function refreshNode(node) {
     ensureUi(node);
     syncToggle(node);
+    // A widget delivered after setup still needs the lock wrapper; configure()
+    // and later refreshes are the reliable point to install it.
+    wrapStrengthWidgets(node);
     syncSlots(node);
     resizeNode(node);
 }
