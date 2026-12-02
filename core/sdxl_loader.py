@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Iterable, Iterator, Mapping, Sequence
 
 from comfy_execution.graph_utils import GraphBuilder
 
@@ -51,14 +51,21 @@ def lora_input_id(slot: int, field: str) -> str:
     return f"lora_{slot}_{field}"
 
 
-def is_missing_value(value: Any) -> bool:
-    """True for an unset value (API prompts may send null for a widget)."""
-    return value is None
+def _enabled_slots(values: Mapping[str, Any], lora_count: Any) -> Iterator[tuple[int, Any]]:
+    """Yield ``(slot, raw name)`` for enabled slots within the visible count.
+
+    Shared by extraction and validation so the "which slots count" rule lives
+    in one place.
+    """
+    for slot in range(1, clamp_lora_count(lora_count) + 1):
+        if not bool(values.get(lora_input_id(slot, "enabled"), True)):
+            continue
+        yield slot, values.get(lora_input_id(slot, "name"), NONE_LORA)
 
 
 def clamp_lora_count(lora_count: Any, *, default: int = MAX_LORAS) -> int:
     """Coerce a widget value into the supported ``0..MAX_LORAS`` range."""
-    if is_missing_value(lora_count):
+    if lora_count is None:
         return max(0, min(MAX_LORAS, default))
     try:
         count = int(lora_count)
@@ -69,7 +76,7 @@ def clamp_lora_count(lora_count: Any, *, default: int = MAX_LORAS) -> int:
 
 def coerce_strength(value: Any, default: float = 1.0) -> float:
     """Best-effort float for a strength widget; missing values use ``default``."""
-    if is_missing_value(value):
+    if value is None:
         return default
     try:
         return float(value)
@@ -95,7 +102,7 @@ def _strength_error(slot: int, label: str, value: Any) -> str | None:
     Range bounds stay ComfyUI's job (it checks ``min``/``max`` natively); only
     ``NaN`` and infinity slip through its comparisons, so they are caught here.
     """
-    if is_missing_value(value):
+    if value is None:
         return None
     try:
         numeric = float(value)
@@ -119,11 +126,7 @@ def extract_active_loras(
         return []
 
     entries: list[LoraEntry] = []
-    for slot in range(1, clamp_lora_count(lora_count) + 1):
-        if not bool(values.get(lora_input_id(slot, "enabled"), True)):
-            continue
-
-        name = values.get(lora_input_id(slot, "name"), NONE_LORA)
+    for slot, name in _enabled_slots(values, lora_count):
         if not isinstance(name, str) or not name or name == NONE_LORA:
             continue
 
@@ -147,11 +150,11 @@ def validate_lora_slots(
 ) -> bool | str:
     """Re-check the slots that will actually load, at execution time.
 
-    ComfyUI's own validation already covers combo lists and numeric ranges, but
-    it cannot skip hidden/disabled slots and its comparisons let ``NaN`` /
-    infinity through. This guard covers exactly what the node loads: active
-    slots, their files, and finite strengths. Inactive, ``"None"``, and unset
-    values are never reported.
+    ComfyUI owns the numeric ranges (``clip_skip``, ``lora_count``, strengths).
+    The five LoRA dropdowns opt out of its eager list check so a bypassed slot
+    cannot block a queue, and its comparisons let ``NaN`` / infinity through, so
+    this guard owns the file check and the finite-number check for the slots
+    that really load. Inactive, ``"None"``, and unset values are never reported.
     """
     if not isinstance(values, Mapping):
         return True
@@ -159,12 +162,8 @@ def validate_lora_slots(
     count = clamp_lora_count(lora_count)
 
     available_loras = set(lora_names or ())
-    for slot in range(1, count + 1):
-        if not bool(values.get(lora_input_id(slot, "enabled"), True)):
-            continue
-
-        name = values.get(lora_input_id(slot, "name"), NONE_LORA)
-        if is_missing_value(name):
+    for slot, name in _enabled_slots(values, count):
+        if name is None:
             continue
         if not isinstance(name, str):
             return f"LoRA slot {slot} must name a LoRA file or '{NONE_LORA}'."
@@ -181,8 +180,8 @@ def validate_lora_slots(
         # A slot with both strengths at 0.0 never loads, so a stale filename in
         # it must not block the render.
         if (
-            not is_missing_value(raw_model)
-            and not is_missing_value(raw_clip)
+            raw_model is not None
+            and raw_clip is not None
             and abs(coerce_strength(raw_model)) < _ZERO_EPSILON
             and abs(coerce_strength(raw_clip)) < _ZERO_EPSILON
         ):

@@ -68,7 +68,11 @@ infinity) are rejected here too, because ComfyUI's numeric comparisons let them 
 
 `folder_paths` invalidates its file list when a model directory changes, so newly added
 files usually appear without restarting. Press `R` (Refresh Node Definitions) to rebuild
-the dropdowns on an already-open node.
+the dropdowns on an already-open node. If a file disappears after the last refresh, the
+loader that needs it reports the failure when it runs.
+
+A fully cached prompt does not re-run this node, so a file removed between identical
+runs is only re-checked once the prompt changes.
 
 ## Caching
 
