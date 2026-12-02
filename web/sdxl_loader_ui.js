@@ -110,7 +110,7 @@ function withCanvasChange(node, action) {
 // --- Strength lock -------------------------------------------------------
 // Model strength is the master value when the lock is switched on: every
 // visible slot gets CLIP = model (slots added while locked sync as they
-// appear). While locked, editing either slider mirrors the other.
+// appear). While locked, editing either strength field mirrors the other.
 
 // The property is the source of truth; the toggle only displays it.
 export function readLock(node) {
@@ -179,6 +179,11 @@ function mirrorSlotStrength(node, slot, sourceField) {
     return true;
 }
 
+// Both renderers call the live widget's callback after a value change: the
+// legacy canvas from the concrete widget's setValue(), and Nodes 2.0 from its
+// Vue update handler (processedWidgetRenderModel.createWidgetUpdateHandler)
+// after writing the live widget. Wrapping the callback therefore mirrors in
+// both canvases without a second renderer-specific path.
 function wrapStrengthWidgets(node) {
     for (let slot = 1; slot <= MAX_LORAS; slot += 1) {
         const widgets = slotWidgets(node, slot);
