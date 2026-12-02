@@ -50,6 +50,7 @@ Rename the junction in ComfyUI (`C:\Users\chris\Documents\ComfyUI\custom_nodes\g
 rmdir "C:\Users\chris\Documents\ComfyUI\custom_nodes\gdh-nodes"
 ```
 
-## Included Starter Node
+## Nodes
 
 - **`GDH Example Invert`** (`GDH_ExampleInvert`, category `GDH/Examples`): Blends an input image batch with its color-inverted version while preserving the alpha channel on RGBA images.
+- **`GDH SDXL Loader`** (`GDH_SDXLLoader`, category `GDH/Loaders`): SDXL checkpoint plus up to five LoRAs, optional CLIP skip, and automatic baked-in VAE fallback. See [docs/sdxl-loader.md](docs/sdxl-loader.md).
