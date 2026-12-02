@@ -208,7 +208,7 @@ def build_sdxl_loader_graph(
 
     Node ids are deterministic (``ckpt``, ``clip_skip``, ``lora_<slot>``) so
     ComfyUI's subcache can reuse the checkpoint and every unchanged LoRA when a
-    downstream slider changes.
+    downstream strength changes.
 
     Returns ``(graph, (model, clip, vae))`` where ``model``/``clip`` are
     subgraph links and ``vae`` is either the checkpoint's baked-in VAE link or

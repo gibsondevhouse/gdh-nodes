@@ -1,6 +1,8 @@
 // Behavioural tests for web/sdxl_loader_ui.js.
 // Run directly: node tests/frontend/sdxl_loader_ui.test.mjs
 // (tests/test_frontend_ui.py does this from the Python suite.)
+// The fake widgets follow the frontend contract: write the value, then call
+// the callback, which is what Nodes 2.0's update handler and legacy widgets do.
 
 import assert from "node:assert/strict";
 
@@ -178,7 +180,7 @@ test("a slot added while locked is synced as it appears", () => {
     assert.equal(findWidget(node, "lora_3_strength_clip").value, 0.3);
 });
 
-test("locked sliders mirror each other in both directions", () => {
+test("locked strengths mirror each other in both directions", () => {
     const node = makeNode();
     setupNode(node);
     fire(findWidget(node, LOCK_LABEL), true);
@@ -190,7 +192,7 @@ test("locked sliders mirror each other in both directions", () => {
     assert.equal(findWidget(node, "lora_1_strength_model").value, -0.5);
 });
 
-test("unlocked sliders stay independent", () => {
+test("unlocked strengths stay independent", () => {
     const node = makeNode();
     setupNode(node);
 
