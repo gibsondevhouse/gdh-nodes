@@ -115,7 +115,7 @@ class TestSDXLLoaderSchema(unittest.TestCase):
         # A slider display is a track plus a plain number field in Nodes 2.0,
         # which has no drag-to-scrub; the number widget is what KSampler uses
         # and supports the gesture in both canvases.
-        for slot in (1, MAX_LORAS):
+        for slot in range(1, MAX_LORAS + 1):
             for field in ("strength_model", "strength_clip"):
                 strength = _input_by_id(self.schema, f"lora_{slot}_{field}")
                 self.assertEqual(strength.display_mode, "number")
