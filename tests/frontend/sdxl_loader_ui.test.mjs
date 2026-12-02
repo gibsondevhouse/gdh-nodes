@@ -229,7 +229,7 @@ test("refreshNode reconciles a stale toggle in both directions", () => {
     assert.equal(findWidget(node, LOCK_LABEL).value, false);
 });
 
-test("a strength widget that arrives after setup is wrapped on refresh", () => {
+test("a strength widget replaced after setup is wrapped on refresh", () => {
     const node = makeNode();
     const late = findWidget(node, "lora_1_strength_model");
     const index = node.widgets.indexOf(late);
