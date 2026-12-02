@@ -2,7 +2,6 @@
 
 import asyncio
 import unittest
-from pathlib import Path
 
 from comfy_api.latest import ComfyExtension, io
 
@@ -38,25 +37,11 @@ class TestExtensionEntrypoint(unittest.TestCase):
 
 
 class TestFrontendAssets(unittest.TestCase):
-    """Verify the SDXL loader frontend extension is wired up and shipped."""
+    """Pack-level frontend wiring (node-specific assets live in node tests)."""
 
-    def test_web_directory_and_sdxl_loader_script(self):
+    def test_web_directory(self):
         module = load_gdh_package()
         self.assertEqual(module.WEB_DIRECTORY, "./web")
-
-        script = Path(__file__).resolve().parent.parent / "web" / "sdxl_loader.js"
-        self.assertTrue(script.is_file(), f"missing {script}")
-
-        source = script.read_text(encoding="utf-8")
-        for token in (
-            '"GDH_SDXLLoader"',
-            '"+ Add LoRA"',
-            '"- Remove LoRA"',
-            '"lora_count"',
-            "onConfigure",
-            "serialize = false",
-        ):
-            self.assertIn(token, source)
 
 
 if __name__ == "__main__":

@@ -52,16 +52,21 @@ function syncSlots(node) {
 
 function resizeNode(node) {
     if (typeof node.computeSize !== "function" || typeof node.setSize !== "function") return;
-    const [, height] = node.computeSize();
-    node.setSize([node.size?.[0] ?? 0, height]);
+    // Hidden widgets drop out of computeSize, so re-apply its minimum width
+    // while keeping whatever width the user dragged the node to.
+    const [minWidth, height] = node.computeSize();
+    node.setSize([Math.max(node.size?.[0] ?? 0, minWidth), height]);
     node.setDirtyCanvas?.(true, true);
     node.graph?.setDirtyCanvas?.(true, true);
 }
 
 function applyCount(node, nextValue) {
+    // Record the change so Ctrl+Z and the unsaved-changes marker see it.
+    node.graph?.beforeChange?.();
     writeCount(node, nextValue);
     syncSlots(node);
     resizeNode(node);
+    node.graph?.afterChange?.();
 }
 
 function ensureButtons(node) {
@@ -69,19 +74,38 @@ function ensureButtons(node) {
     if (findWidget(node, ADD_LABEL) && findWidget(node, REMOVE_LABEL)) return;
     if (typeof node.addWidget !== "function") return;
 
-    const addButton = node.addWidget("button", ADD_LABEL, null, () => {
-        const count = readCount(node);
-        if (count < MAX_LORAS) applyCount(node, count + 1);
-    });
-    const removeButton = node.addWidget("button", REMOVE_LABEL, null, () => {
-        const count = readCount(node);
-        if (count > 0) applyCount(node, count - 1);
-    });
+    // graphToPrompt() (unlike workflow serialization) only checks
+    // options.serialize === false, so it has to be set in the widget options.
+    const buttonOptions = { serialize: false, socketless: true };
 
-    // UI-only widgets: keeping them out of widgets_values means workflows save
-    // and reload the same values even if the button set ever changes.
-    if (addButton) addButton.serialize = false;
-    if (removeButton) removeButton.serialize = false;
+    const addButton = node.addWidget(
+        "button",
+        ADD_LABEL,
+        null,
+        () => {
+            const count = readCount(node);
+            if (count < MAX_LORAS) applyCount(node, count + 1);
+        },
+        { ...buttonOptions },
+    );
+    const removeButton = node.addWidget(
+        "button",
+        REMOVE_LABEL,
+        null,
+        () => {
+            const count = readCount(node);
+            if (count > 0) applyCount(node, count - 1);
+        },
+        { ...buttonOptions },
+    );
+
+    // Belt and braces for canvas code that reads the widget flag directly.
+    for (const button of [addButton, removeButton]) {
+        if (!button) continue;
+        button.serialize = false;
+        button.options ??= {};
+        button.options.serialize = false;
+    }
 }
 
 function syncAll(node) {
@@ -99,21 +123,28 @@ function setupNode(node, retries = 2) {
         return;
     }
     if (retries > 0) {
-        // In Nodes 2.0 widgets can land a tick after nodeCreated.
+        // In Nodes 2.0 widgets can land a tick after node creation.
         setTimeout(() => setupNode(node, retries - 1), 0);
     }
 }
 
 app.registerExtension({
     name: "GDH.SDXLLoaderUI",
-    async nodeCreated(node) {
-        if (node?.comfyClass !== NODE_ID && node?.type !== NODE_ID) return;
+    beforeRegisterNodeDef(nodeType, nodeData) {
+        if (nodeData?.name !== NODE_ID) return;
 
-        setupNode(node);
+        // Prototype hooks run for every instance and avoid depending on an
+        // async nodeCreated callback firing before configure().
+        const onNodeCreated = nodeType.prototype.onNodeCreated;
+        nodeType.prototype.onNodeCreated = function () {
+            const result = onNodeCreated?.apply(this, arguments);
+            setupNode(this);
+            return result;
+        };
 
         // Preserve any existing handler; never mutate the configure argument.
-        const onConfigure = node.onConfigure;
-        node.onConfigure = function () {
+        const onConfigure = nodeType.prototype.onConfigure;
+        nodeType.prototype.onConfigure = function () {
             const result = onConfigure?.apply(this, arguments);
             if (this[READY_FLAG]) {
                 syncSlots(this);

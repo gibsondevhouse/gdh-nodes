@@ -10,9 +10,10 @@ external VAE in and that one is passed straight through.
 
 | Input | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `ckpt_name` | combo | first checkpoint | Any file in `models/checkpoints`. |
+| `ckpt_name` | combo | first checkpoint | Any file in `models/checkpoints`. Linkable. |
 | `vae` | VAE (optional) | unplugged | When connected, bypasses the checkpoint's baked VAE. |
 | `clip_skip` | int, `-24`..`-1` | `-1` | Advanced. `-1` applies nothing; use `-2` for Pony / Illustrious style SDXL models. |
+| `lora_count` | int, `0`..`5` | `1` | Hidden state carrier for the visible slot count; use the buttons. |
 
 Per LoRA slot (`lora_1_*` … `lora_5_*`):
 
@@ -23,8 +24,9 @@ Per LoRA slot (`lora_1_*` … `lora_5_*`):
 | `lora_<N>_strength_model` | float, `-2.0`..`2.0`, step `0.05` | `1.0` | UNet weight. |
 | `lora_<N>_strength_clip` | float, `-2.0`..`2.0`, step `0.05` | `1.0` | Text-encoder weight. |
 
-`lora_count` (`0`..`5`, default `1`) is not a control: it carries the visible slot
-count for saved workflows and is always hidden. Use the buttons instead.
+`lora_count` and all twenty slot widgets are widget-only (`socketless`): they have no
+input socket, so a hidden slot can never hold a dangling link. `ckpt_name`, `vae`, and
+`clip_skip` remain normal inputs and can be converted to links.
 
 ## Outputs
 
@@ -51,10 +53,16 @@ A slot is skipped when it is disabled, set to `None`, or when **both** strengths
 `0.0`. A single zero strength is respected, so text-encoder-only (`0.0` / `0.8`) and
 model-only (`0.6` / `0.0`) LoRAs still load.
 
-If the checkpoint or any active LoRA file is missing, the node fails before execution
-with a message naming the missing file (and the slot number for LoRAs). Inactive slots
-are never validated, so a stale file in a hidden slot cannot block a render. Refresh
-the node (`R`) after adding files to disk.
+A missing checkpoint is reported by ComfyUI's own input validation (`ckpt_name` is a
+combo), and a linked `ckpt_name` is accepted as usual. A missing LoRA file is reported
+by the node before execution, naming the file and its slot number; inactive slots are
+never checked, so a stale file in a hidden slot cannot block a render. Strengths are
+range-checked (`-2.0`..`2.0`, finite) and `lora_count` is checked against `0`..`5` by the
+node, because inputs named in its validator skip ComfyUI's built-in min/max checks.
+
+`folder_paths` invalidates its file list when a model directory changes, so newly added
+files usually appear without restarting. Press `R` (Refresh Node Definitions) to rebuild
+the dropdowns and see them on an already-open node.
 
 ## Caching
 
@@ -64,14 +72,22 @@ slot — using stable internal ids. ComfyUI's subgraph cache therefore reuses th
 checkpoint and every unchanged LoRA when you only tweak a downstream slider: moving
 LoRA #3 does not reload the SDXL checkpoint.
 
-Because the expansion uses the built-in loader nodes, `comfyui-multigpu` patches
-`CheckpointLoaderSimple` as usual, and nothing needs configuring for GPU placement.
-
 `clip_skip = -1` adds no `CLIPSetLastLayer` node at all, so leaving it alone changes
 nothing about the graph.
+
+### MultiGPU
+
+The expansion uses `CheckpointLoaderSimple`, so it loads on ComfyUI's default device.
+`comfyui-multigpu` does not patch that node: it registers separate loaders
+(`CheckpointLoaderSimpleMultiGPU`, `CheckpointLoaderAdvancedMultiGPU`, and the DisTorch2
+variants) that record a device placement for the next checkpoint load. Using this node
+alongside MultiGPU is safe, and you can feed its `vae` input from `VAELoaderMultiGPU`,
+but it will not place the checkpoint across devices. If you need that, use a MultiGPU
+checkpoint loader in front and wire its `MODEL`/`CLIP` into your sampler instead.
 
 ## Workflow and API use
 
 The node is a normal V3 node with standard widgets. Every input in the tables above is
-part of the API prompt; the `+ Add LoRA` / `- Remove LoRA` buttons are UI-only and
-carry no data, so they never shift the saved widget values.
+part of the API prompt (all are required); the `+ Add LoRA` / `- Remove LoRA` buttons
+are marked `serialize: false` in their widget options, so they are excluded from both
+saved workflows and API prompts.

@@ -1,6 +1,9 @@
 """Unit tests for the GDH SDXL loader core helpers and V3 node."""
 
+import inspect
+import math
 import unittest
+from pathlib import Path
 
 from helpers import load_gdh_package
 
@@ -13,7 +16,7 @@ from gdh_nodes.core.sdxl_loader import (  # noqa: E402
     build_sdxl_loader_graph,
     clamp_lora_count,
     extract_active_loras,
-    validate_loader_inputs,
+    validate_lora_slots,
 )
 from gdh_nodes.nodes.loader_nodes import GDHSDXLLoader  # noqa: E402
 
@@ -25,6 +28,11 @@ def _input_by_id(schema, input_id):
     raise AssertionError(f"input {input_id!r} not found in schema")
 
 
+def _graph_ids(graph):
+    """Sorted deterministic id suffixes, ignoring ComfyUI's expansion prefix."""
+    return sorted(node_id.rsplit(".", 1)[-1] for node_id in graph)
+
+
 def _slot_values(slot, enabled=True, name="a.safetensors", model=1.0, clip=1.0):
     return {
         f"lora_{slot}_enabled": enabled,
@@ -32,11 +40,6 @@ def _slot_values(slot, enabled=True, name="a.safetensors", model=1.0, clip=1.0):
         f"lora_{slot}_strength_model": model,
         f"lora_{slot}_strength_clip": clip,
     }
-
-
-def _node_ids(graph):
-    """Map the deterministic graph id suffix back to the full (prefixed) id."""
-    return {node_id.rsplit(".", 1)[-1]: node_id for node_id in graph}
 
 
 class TestSDXLLoaderSchema(unittest.TestCase):
@@ -86,6 +89,12 @@ class TestSDXLLoaderSchema(unittest.TestCase):
                     {"hidden": True},
                 )
 
+    def test_hidden_extra_dicts_are_not_shared(self):
+        first = _input_by_id(self.schema, "lora_2_name").extra_dict
+        second = _input_by_id(self.schema, "lora_2_strength_model").extra_dict
+        self.assertEqual(first, second)
+        self.assertIsNot(first, second)
+
     def test_lora_count_bounds(self):
         lora_count = _input_by_id(self.schema, "lora_count")
         self.assertEqual((lora_count.default, lora_count.min, lora_count.max), (1, 0, 5))
@@ -97,6 +106,13 @@ class TestSDXLLoaderSchema(unittest.TestCase):
                 self.assertEqual((strength.min, strength.max, strength.step), (-2.0, 2.0, 0.05))
                 # No finer rounding than the step, so typed == dragged values.
                 self.assertIn(strength.round, (None, 0.05))
+
+    def test_all_slot_widgets_are_socketless(self):
+        self.assertTrue(_input_by_id(self.schema, "lora_count").socketless)
+        for slot in range(1, MAX_LORAS + 1):
+            for field in ("enabled", "name", "strength_model", "strength_clip"):
+                widget = _input_by_id(self.schema, f"lora_{slot}_{field}")
+                self.assertTrue(widget.socketless, f"lora_{slot}_{field} must be socketless")
 
 
 class TestExtractActiveLoras(unittest.TestCase):
@@ -144,87 +160,176 @@ class TestExtractActiveLoras(unittest.TestCase):
     def test_tolerates_non_mapping(self):
         self.assertEqual(extract_active_loras(None, lora_count=2), [])
 
+    def test_missing_strength_values_fall_back_to_defaults(self):
+        values = {
+            "lora_1_name": "a.safetensors",
+            "lora_1_strength_model": None,
+            "lora_1_strength_clip": (None,),
+        }
+        entries = extract_active_loras(values, lora_count=1)
+        self.assertEqual(entries, [LoraEntry(1, "a.safetensors", 1.0, 1.0)])
 
-class TestValidateLoaderInputs(unittest.TestCase):
-    """Validation messages for missing checkpoints and LoRAs."""
+
+class TestValidateLoraSlots(unittest.TestCase):
+    """Validation messages for slot counts, missing LoRAs and bad strengths."""
 
     def test_valid_inputs(self):
         self.assertIs(
-            validate_loader_inputs("sdxl.safetensors", [LoraEntry(1, "a.safetensors")],
-                                   ["sdxl.safetensors"], ["None", "a.safetensors"]),
+            validate_lora_slots(
+                _slot_values(1, name="a.safetensors"),
+                1,
+                ["None", "a.safetensors"],
+            ),
             True,
         )
 
-    def test_missing_checkpoint(self):
-        message = validate_loader_inputs("gone.safetensors", [], ["sdxl.safetensors"], ["None"])
-        self.assertIsInstance(message, str)
-        self.assertIn("gone.safetensors", message)
-
     def test_missing_active_lora(self):
-        message = validate_loader_inputs("sdxl.safetensors", [LoraEntry(2, "gone.safetensors")],
-                                         ["sdxl.safetensors"], ["None"])
+        message = validate_lora_slots(_slot_values(2, name="gone.safetensors"), 2, ["None"])
         self.assertIsInstance(message, str)
         self.assertIn("gone.safetensors", message)
         self.assertIn("slot 2", message)
 
     def test_inactive_missing_lora_is_ignored(self):
+        self.assertIs(validate_lora_slots(_slot_values(1, enabled=False), 1, ["None"]), True)
+        self.assertIs(validate_lora_slots(_slot_values(1, name=NONE_LORA), 1, ["None"]), True)
+
+    def test_slot_past_count_is_ignored(self):
+        values = _slot_values(3, name="gone.safetensors")
+        self.assertIs(validate_lora_slots(values, 2, ["None"]), True)
+
+    def test_count_bounds(self):
+        for bad_count in (99, -1):
+            message = validate_lora_slots({}, bad_count, ["None"])
+            self.assertIsInstance(message, str)
+            self.assertIn("LoRA count", message)
+        self.assertIsInstance(validate_lora_slots({}, "many", ["None"]), str)
+
+    def test_count_none_validates_first_slot_only(self):
+        message = validate_lora_slots(_slot_values(1, name="gone.safetensors"), None, ["None"])
+        self.assertIsInstance(message, str)
+        self.assertIn("slot 1", message)
+
+    def test_strength_bounds_and_non_finite(self):
+        for bad in (-2.5, 2.5, math.nan, math.inf):
+            message = validate_lora_slots(
+                {**_slot_values(1, name="a.safetensors"), "lora_1_strength_model": bad},
+                1,
+                ["None", "a.safetensors"],
+            )
+            self.assertIsInstance(message, str, f"{bad!r} should be rejected")
+            self.assertIn("model strength", message)
+
+    def test_non_numeric_strength(self):
+        message = validate_lora_slots(
+            {**_slot_values(1, name="a.safetensors"), "lora_1_strength_clip": "oops"},
+            1,
+            ["None", "a.safetensors"],
+        )
+        self.assertIsInstance(message, str)
+        self.assertIn("must be a number", message)
+
+    def test_linked_strengths_are_skipped_not_errors(self):
+        values = {
+            "lora_1_name": "a.safetensors",
+            "lora_1_strength_model": None,
+            "lora_1_strength_clip": (None,),
+        }
+        self.assertIs(validate_lora_slots(values, 1, ["None", "a.safetensors"]), True)
+
+    def test_non_string_name(self):
+        message = validate_lora_slots({"lora_1_name": 5}, 1, ["None"])
+        self.assertIsInstance(message, str)
+        self.assertIn("must name a LoRA file", message)
+
+    def test_both_zero_ignores_missing_file(self):
         self.assertIs(
-            validate_loader_inputs("sdxl.safetensors", [], ["sdxl.safetensors"], ["None"]),
+            validate_lora_slots(_slot_values(1, name="gone.safetensors", model=0.0, clip=0.0), 1, ["None"]),
             True,
         )
+
+
+class TestValidateInputsSignature(unittest.TestCase):
+    """The node must not use **kwargs: that disables native validation."""
+
+    def test_signature_is_explicit_and_omits_native_inputs(self):
+        parameters = inspect.signature(GDHSDXLLoader.validate_inputs).parameters
+        self.assertFalse(
+            any(param.kind is inspect.Parameter.VAR_KEYWORD for param in parameters.values()),
+            "validate_inputs must not accept **kwargs",
+        )
+        self.assertIn("lora_count", parameters)
+        self.assertIn("lora_1_name", parameters)
+        for native_input in ("ckpt_name", "vae", "clip_skip"):
+            self.assertNotIn(native_input, parameters)
+
+    def test_defaults_pass(self):
+        self.assertIs(GDHSDXLLoader.validate_inputs(), True)
+
+    def test_linked_values_do_not_crash(self):
+        self.assertIs(
+            GDHSDXLLoader.validate_inputs(
+                lora_count=1,
+                lora_1_name=NONE_LORA,
+                lora_1_strength_model=None,
+                lora_1_strength_clip=None,
+            ),
+            True,
+        )
+
+    def test_missing_lora_reports_slot(self):
+        message = GDHSDXLLoader.validate_inputs(
+            lora_count=1,
+            lora_1_name="gdh_missing_test_lora.safetensors",
+        )
+        self.assertIsInstance(message, str)
+        self.assertIn("slot 1", message)
 
 
 class TestBuildGraph(unittest.TestCase):
     """Subgraph expansion: deterministic ids, chaining, VAE fallback."""
 
     def test_clip_skip_noop_adds_no_node(self):
-        graph, _ = build_sdxl_loader_graph("sdxl.safetensors", clip_skip=-1)
-        self.assertEqual(
-            [node["class_type"] for node in graph.values()],
-            ["CheckpointLoaderSimple"],
-        )
+        graph, _ = build_sdxl_loader_graph("sdxl.safetensors", clip_skip=-1, prefix="")
+        self.assertEqual(list(graph), ["ckpt"])
+        self.assertEqual(graph["ckpt"]["class_type"], "CheckpointLoaderSimple")
 
     def test_clip_skip_applies_before_loras(self):
         graph, outputs = build_sdxl_loader_graph(
             "sdxl.safetensors",
             [LoraEntry(1, "a.safetensors")],
             clip_skip=-2,
+            prefix="",
         )
-        ids = _node_ids(graph)
-        clip_skip_node = graph[ids["clip_skip"]]
-        self.assertEqual(clip_skip_node["class_type"], "CLIPSetLastLayer")
-        self.assertEqual(clip_skip_node["inputs"]["stop_at_clip_layer"], -2)
-        self.assertEqual(clip_skip_node["inputs"]["clip"], [ids["ckpt"], 1])
+        self.assertEqual(list(graph), ["ckpt", "clip_skip", "lora_1"])
+        self.assertEqual(graph["clip_skip"]["class_type"], "CLIPSetLastLayer")
+        self.assertEqual(graph["clip_skip"]["inputs"]["stop_at_clip_layer"], -2)
+        self.assertEqual(graph["clip_skip"]["inputs"]["clip"], ["ckpt", 1])
         # LoRA reads CLIP from the clip-skip node.
-        self.assertEqual(graph[ids["lora_1"]]["inputs"]["clip"], [ids["clip_skip"], 0])
-        self.assertEqual(outputs[1], [ids["lora_1"], 1])
+        self.assertEqual(graph["lora_1"]["inputs"]["clip"], ["clip_skip", 0])
+        self.assertEqual(outputs[1], ["lora_1", 1])
 
     def test_lora_chain_is_deterministic_and_ordered(self):
         graph, outputs = build_sdxl_loader_graph(
             "sdxl.safetensors",
             [LoraEntry(3, "c.safetensors", 0.5, 0.25), LoraEntry(1, "a.safetensors")],
+            prefix="",
         )
-        ids = _node_ids(graph)
-        self.assertEqual(
-            sorted(ids),
-            ["ckpt", "lora_1", "lora_3"],
-        )
-        self.assertEqual(graph[ids["lora_1"]]["inputs"]["model"], [ids["ckpt"], 0])
-        self.assertEqual(graph[ids["lora_3"]]["inputs"]["model"], [ids["lora_1"], 0])
-        self.assertEqual(graph[ids["lora_3"]]["inputs"]["clip"], [ids["lora_1"], 1])
-        self.assertEqual(graph[ids["lora_3"]]["inputs"]["strength_model"], 0.5)
-        self.assertEqual(graph[ids["lora_3"]]["inputs"]["strength_clip"], 0.25)
-        self.assertEqual(outputs[0], [ids["lora_3"], 0])
-        self.assertEqual(outputs[1], [ids["lora_3"], 1])
+        self.assertEqual(list(graph), ["ckpt", "lora_1", "lora_3"])
+        self.assertEqual(graph["lora_1"]["inputs"]["model"], ["ckpt", 0])
+        self.assertEqual(graph["lora_3"]["inputs"]["model"], ["lora_1", 0])
+        self.assertEqual(graph["lora_3"]["inputs"]["clip"], ["lora_1", 1])
+        self.assertEqual(graph["lora_3"]["inputs"]["strength_model"], 0.5)
+        self.assertEqual(graph["lora_3"]["inputs"]["strength_clip"], 0.25)
+        self.assertEqual(outputs[0], ["lora_3", 0])
+        self.assertEqual(outputs[1], ["lora_3", 1])
 
     def test_baked_vae_fallback(self):
-        graph, outputs = build_sdxl_loader_graph("sdxl.safetensors")
-        ids = _node_ids(graph)
-        self.assertEqual(outputs[2], [ids["ckpt"], 2])
+        _, outputs = build_sdxl_loader_graph("sdxl.safetensors", prefix="")
+        self.assertEqual(outputs[2], ["ckpt", 2])
 
     def test_external_vae_passthrough(self):
         external_vae = object()
-        _, outputs = build_sdxl_loader_graph("sdxl.safetensors", vae=external_vae)
+        _, outputs = build_sdxl_loader_graph("sdxl.safetensors", vae=external_vae, prefix="")
         self.assertIs(outputs[2], external_vae)
 
 
@@ -242,9 +347,10 @@ class TestNodeExecute(unittest.TestCase):
         )
 
         self.assertEqual(len(node_output.args), 3)
-        ids = _node_ids(node_output.expand)
-        self.assertEqual(sorted(ids), ["ckpt", "lora_1"])
-        self.assertEqual(node_output.args[2], [ids["ckpt"], 2])
+        self.assertEqual(_graph_ids(node_output.expand), ["ckpt", "lora_1"])
+        vae_link = node_output.args[2]
+        self.assertTrue(vae_link[0].endswith("ckpt"))
+        self.assertEqual(vae_link[1], 2)
 
     def test_execute_passes_external_vae_through(self):
         external_vae = object()
@@ -255,7 +361,30 @@ class TestNodeExecute(unittest.TestCase):
             lora_count=0,
         )
         self.assertIs(node_output.args[2], external_vae)
-        self.assertIn("clip_skip", _node_ids(node_output.expand))
+        self.assertIn("clip_skip", _graph_ids(node_output.expand))
+
+
+class TestFrontendExtension(unittest.TestCase):
+    """The shipped UI script must keep its prompt-safe, both-canvas contract."""
+
+    def test_script_tokens(self):
+        script = Path(__file__).resolve().parent.parent / "web" / "sdxl_loader.js"
+        self.assertTrue(script.is_file(), f"missing {script}")
+
+        source = script.read_text(encoding="utf-8")
+        for token in (
+            '"GDH_SDXLLoader"',
+            '"+ Add LoRA"',
+            '"- Remove LoRA"',
+            '"lora_count"',
+            "beforeRegisterNodeDef",
+            "onConfigure",
+            "serialize: false",
+            "options.serialize",
+            "beforeChange",
+            "afterChange",
+        ):
+            self.assertIn(token, source)
 
 
 if __name__ == "__main__":
