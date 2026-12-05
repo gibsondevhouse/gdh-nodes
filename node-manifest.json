@@ -275,6 +275,111 @@
           "type": "LATENT"
         }
       ]
+    },
+    "GDH_SDXLPrompt": {
+      "category": "GDH/Conditioning",
+      "is_dev_only": false,
+      "is_deprecated": false,
+      "inputs": [
+        {
+          "id": "clip",
+          "type": "CLIP",
+          "optional": false
+        },
+        {
+          "id": "prompt",
+          "type": "STRING",
+          "optional": false
+        },
+        {
+          "id": "scene",
+          "type": "STRING",
+          "optional": false
+        },
+        {
+          "id": "style",
+          "type": "STRING",
+          "optional": false
+        },
+        {
+          "id": "quality_preset",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "negative_prompt",
+          "type": "STRING",
+          "optional": false
+        },
+        {
+          "id": "negative_preset",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "size_conditioning",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "optional": false,
+          "options": {
+            "Auto (match latent)": [],
+            "Custom": [
+              {
+                "id": "original_width",
+                "type": "INT",
+                "optional": false
+              },
+              {
+                "id": "original_height",
+                "type": "INT",
+                "optional": false
+              },
+              {
+                "id": "crop_left",
+                "type": "INT",
+                "optional": false
+              },
+              {
+                "id": "crop_top",
+                "type": "INT",
+                "optional": false
+              },
+              {
+                "id": "target_width",
+                "type": "INT",
+                "optional": false
+              },
+              {
+                "id": "target_height",
+                "type": "INT",
+                "optional": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "zero_empty_negative",
+          "type": "BOOLEAN",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "display_name": "positive",
+          "type": "CONDITIONING"
+        },
+        {
+          "display_name": "negative",
+          "type": "CONDITIONING"
+        },
+        {
+          "display_name": "positive_text",
+          "type": "STRING"
+        },
+        {
+          "display_name": "negative_text",
+          "type": "STRING"
+        }
+      ]
     }
   }
 }
