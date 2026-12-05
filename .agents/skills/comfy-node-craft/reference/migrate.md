@@ -43,7 +43,7 @@ Use whenever renaming a shipped `node_id`, renaming or removing input IDs, or re
    *(Verified against `resources/ComfyUI/comfy_api/latest/_io.py` lines 2087-2146: `old_widget_ids` maps positional `widgets_values` indices from older JSON workflows to input IDs!)*
 3. **Update `node-manifest.json` explicitly** after `io.NodeReplace` is registered and tested:
    ```powershell
-   $env:PYTHONPATH = "C:\Users\chris\AppData\Local\Programs\ComfyUI\resources\ComfyUI"
+   $env:PYTHONPATH = "C:\Users\chris\ComfyUI-Installs\ComfyUI\ComfyUI"
    & "C:\Users\chris\Documents\ComfyUI\.venv\Scripts\python.exe" .agents\skills\comfy-node-craft\scripts\node_craft.py manifest --update
    ```
 4. **Verify** with `scripts\test.ps1` and test loading any saved workflows in `workflows/` inside ComfyUI.
