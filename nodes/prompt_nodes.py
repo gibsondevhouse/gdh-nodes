@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any
+import logging
+from typing import Any, Sequence
 
 from comfy_api.latest import io
 
@@ -16,10 +17,16 @@ from ..core.sdxl_prompt import (
     SIZE_AUTO,
     SIZE_CUSTOM,
     build_size_cond,
+    canonical_preset_name,
     compose_negative,
     compose_positive,
+    find_unbalanced_parens,
     resolve_preset,
+    spill_report,
 )
+
+_LOG_PREFIX = "GDH SDXL Prompt:"
+_SPILL_LABELS = {"quality_preset": "quality tags", "negative_preset": "negative preset"}
 
 _CUSTOM_SIZE_TOOLTIPS = {
     "original_width": (
@@ -55,9 +62,53 @@ def _zero_out(conditioning: Any) -> Any:
     return comfy_nodes.ConditioningZeroOut().zero_out(conditioning)[0]
 
 
-def _encode(clip: Any, text: str, size_cond: dict[str, int]) -> Any:
-    """Tokenize and encode ``text``; each call gets its own copy of the size keys."""
-    return clip.encode_from_tokens_scheduled(clip.tokenize(text), add_dict=dict(size_cond))
+def _encode(clip: Any, tokens: Any, size_cond: dict[str, int]) -> Any:
+    """Encode ``tokens``; each call gets its own copy of the size keys."""
+    return clip.encode_from_tokens_scheduled(tokens, add_dict=dict(size_cond))
+
+
+def _chunk_count(tokens: Any) -> int:
+    """Number of 77-token chunks, read from CLIP-G (the encoder that makes SDXL's pooled vector)."""
+    if isinstance(tokens, dict) and tokens:
+        chunks = tokens.get("g")
+        if chunks is None:
+            chunks = next(iter(tokens.values()))
+        return len(chunks)
+    return 1
+
+
+def _warn_parens(parts: Sequence[tuple[str, str]]) -> None:
+    for field, text in parts:
+        reason = find_unbalanced_parens(text)
+        if reason:
+            logging.warning(
+                "%s %s: %s. Weights after it may be ignored; balance it or escape a literal "
+                "parenthesis as \\( or \\).",
+                _LOG_PREFIX,
+                field,
+                reason,
+            )
+
+
+def _quote_fields(fields: Sequence[str]) -> str:
+    names = [_SPILL_LABELS.get(field, f"'{field}'") for field in fields]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def _warn_spill(clip: Any, parts: Sequence[tuple[str, str]], chunks: int) -> None:
+    if chunks <= 1:
+        return
+    spilled = spill_report(parts, lambda text: _chunk_count(clip.tokenize(text)))
+    if not spilled:
+        return
+    logging.warning(
+        "%s positive is %d chunks; %s %s after token 75 and won't shape SDXL's overall look. "
+        "Shorten the prompt or move key words earlier.",
+        _LOG_PREFIX,
+        chunks,
+        _quote_fields(spilled),
+        "starts" if len(spilled) == 1 else "start",
+    )
 
 
 class GDHSDXLPrompt(io.ComfyNode):
@@ -210,6 +261,26 @@ class GDHSDXLPrompt(io.ComfyNode):
         )
 
     @classmethod
+    def validate_inputs(cls, quality_preset=None, negative_preset=None):
+        """Accept renamed presets via aliases; name the input when a preset no longer exists.
+
+        Naming these inputs here makes ComfyUI skip its own "Value not in list" check for
+        them (``execution.py``), so an old saved preset name can still be resolved. Linked
+        values are not available yet (``None``) and are checked again in ``execute``.
+        """
+        for value, presets, input_name in (
+            (quality_preset, QUALITY_PRESETS, "quality_preset"),
+            (negative_preset, NEGATIVE_PRESETS, "negative_preset"),
+        ):
+            if value is None:
+                continue
+            try:
+                canonical_preset_name(value, presets, input_name=input_name)
+            except ValueError as exc:
+                return str(exc)
+        return True
+
+    @classmethod
     def execute(
         cls,
         clip,
@@ -234,9 +305,16 @@ class GDHSDXLPrompt(io.ComfyNode):
         negative_prompt_final = compose_negative(negative_prompt, negative_extra)
         size_cond = build_size_cond(size_conditioning)
 
-        positive = _encode(clip, positive_prompt.text, size_cond)
-        negative = _encode(clip, negative_prompt_final.text, size_cond)
+        positive_tokens = clip.tokenize(positive_prompt.text)
+        negative_tokens = clip.tokenize(negative_prompt_final.text)
+        positive = _encode(clip, positive_tokens, size_cond)
+        negative = _encode(clip, negative_tokens, size_cond)
         if zero_empty_negative and not negative_prompt_final.text:
             negative = _zero_out(negative)
+
+        _warn_parens(positive_prompt.parts + negative_prompt_final.parts)
+        _warn_spill(clip, positive_prompt.parts, _chunk_count(positive_tokens))
+        if not positive_prompt.text and not negative_prompt_final.text:
+            logging.info("%s positive and negative are both empty; encoding empty text.", _LOG_PREFIX)
 
         return io.NodeOutput(positive, negative, positive_prompt.text, negative_prompt_final.text)
