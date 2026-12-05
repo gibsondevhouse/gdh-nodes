@@ -36,5 +36,13 @@ class TestExtensionEntrypoint(unittest.TestCase):
             seen_ids.add(schema.node_id)
 
 
+class TestFrontendAssets(unittest.TestCase):
+    """Pack-level frontend wiring (node-specific assets live in node tests)."""
+
+    def test_web_directory(self):
+        module = load_gdh_package()
+        self.assertEqual(module.WEB_DIRECTORY, "./web")
+
+
 if __name__ == "__main__":
     unittest.main()

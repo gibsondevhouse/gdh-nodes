@@ -11,8 +11,8 @@ from .nodes import ALL_NODES
 # and only checks `elif hasattr(module, "comfy_entrypoint")` when it is absent.
 # Defining NODE_CLASS_MAPPINGS here silently skips V3 extension loading.
 
-# Uncomment if/when you add frontend JavaScript extensions under ./web:
-# WEB_DIRECTORY = "./web"
+# Frontend extensions live in ./web and load as /extensions/<pack>/<file>.js.
+WEB_DIRECTORY = "./web"
 
 
 class GDHNodesExtension(ComfyExtension):
