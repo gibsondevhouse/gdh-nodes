@@ -33,7 +33,10 @@ _CUSTOM_SIZE_TOOLTIPS = {
         "Width SDXL should believe the source image had. Higher than the target nudges "
         "toward high-resolution detail."
     ),
-    "original_height": "Height SDXL should believe the source image had.",
+    "original_height": (
+        "Height SDXL should believe the source image had. Higher than the target nudges "
+        "toward high-resolution detail."
+    ),
     "crop_left": "Crop offset from the left. Keep 0 for centered, uncropped-looking subjects.",
     "crop_top": "Crop offset from the top. Keep 0 to avoid heads cut off at the top edge.",
     "target_width": "Width of the image being generated. Set it to your latent width, or use Auto instead.",
@@ -137,6 +140,10 @@ class GDHSDXLPrompt(io.ComfyNode):
                 "negative prompt",
                 "prompt presets",
                 "quality tags",
+                "pony",
+                "illustrious",
+                "score tags",
+                "sdxl size conditioning",
                 "sdxl conditioning",
             ],
             inputs=[
