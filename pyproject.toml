@@ -2,8 +2,13 @@
 name = "gdh-nodes"
 version = "0.1.0"
 description = "GDH custom nodes for ComfyUI (V3 API)"
+readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.10"
 dependencies = []
+
+[project.urls]
+Repository = "https://github.com/gibsondevhouse/gdh-nodes"
 
 [tool.comfy]
 PublisherId = "gdh"

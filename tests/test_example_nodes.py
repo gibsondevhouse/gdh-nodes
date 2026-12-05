@@ -44,6 +44,9 @@ class TestExampleInvert(unittest.TestCase):
         self.assertTrue(torch.equal(result[..., 3], original[..., 3]))
         self.assertTrue(torch.equal(image, original))
 
+    def test_schema_is_marked_dev_only(self):
+        self.assertTrue(GDHExampleInvert.GET_SCHEMA().is_dev_only)
+
 
 if __name__ == "__main__":
     unittest.main()
