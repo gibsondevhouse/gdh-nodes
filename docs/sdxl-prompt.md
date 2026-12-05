@@ -1,7 +1,5 @@
 # GDH SDXL Prompt
 
-> **Draft contract (Stage 04 design).** This file describes the node as designed. It is not implemented yet, and it gets finalized in Stage 04 phase 03.
-
 `GDH_SDXLPrompt` — category `GDH/Conditioning`
 
 Turns one pass's prompt into SDXL **positive and negative** conditioning in a single node. It handles optional scene and style suffixes and ready-made quality and negative presets. Its size conditioning **automatically matches the latent being sampled**, so it stays correct when you change resolution presets, feed an external latent, or sample a crop. Replaces two `CLIP Text Encode (SDXL)` nodes and negative-prompt boilerplate.
@@ -19,12 +17,14 @@ Turns one pass's prompt into SDXL **positive and negative** conditioning in a si
 | `negative_preset` | combo | `Standard` | `None`, `Standard`, `Photo`, `Pony`, `Illustrious`. |
 | `size_conditioning` *(advanced)* | dynamic combo | `Auto (match latent)` | `Auto (match latent)` or `Custom` (reveals the six inputs below). |
 | `original_width` *(Custom only)* | int, `16`..`16384`, step `8` | `1024` | Source size SDXL should assume. |
-| `original_height` *(Custom only)* | int, `16`..`16384`, step `8` | `1024` | |
+| `original_height` *(Custom only)* | int, `16`..`16384`, step `8` | `1024` | Source height. Higher than the target nudges toward high-resolution detail. |
 | `crop_left` *(Custom only)* | int, `0`..`16384`, step `8` | `0` | Must be smaller than `original_width`. |
 | `crop_top` *(Custom only)* | int, `0`..`16384`, step `8` | `0` | Must be smaller than `original_height`. |
 | `target_width` *(Custom only)* | int, `16`..`16384`, step `8` | `1024` | Should equal your latent width. |
 | `target_height` *(Custom only)* | int, `16`..`16384`, step `8` | `1024` | Should equal your latent height. |
 | `zero_empty_negative` *(advanced)* | boolean (`zero out`/`encode empty`) | `encode empty` (`false`) | Only matters when the final negative text is empty. |
+
+*(advanced)* inputs sit in the node's advanced section. They are always visible if the ComfyUI setting **Always show advanced widgets** is on.
 
 ## Outputs
 
@@ -57,24 +57,26 @@ SDXL takes its overall look (the "pooled" vector) from the **first ~75 tokens** 
 
 ComfyUI's weight syntax breaks quietly on a stray `)`: every weight **after** it is ignored, including weights in text this node appends. If any part has unbalanced parentheses, the console warns and names the field. Escape literal parentheses as `\(` and `\)`.
 
+The check runs on each field separately, so a weight that opens in one field and closes in another (for example `(red dress` in `prompt` and `on a beach:1.2)` in `scene`) is reported as unbalanced even though the joined text is fine. Keep each weight inside a single field to avoid the warning.
+
 ## Presets
 
 All preset text is original to this pack and contains no weights or parentheses.
 
-| Quality preset | Placed | Use with |
-| --- | --- | --- |
-| `None` | — | SDXL base and most photo models (default). |
-| `Photo` | end | Photographic models when you want a little extra crispness. |
-| `Pony` | start | Pony-family models (score tags). |
-| `Illustrious` | start | Illustrious / NoobAI-family models. |
+| Quality preset | Placed | Use with | Text added |
+| --- | --- | --- | --- |
+| `None` | — | SDXL base and most photo models (default). | — |
+| `Photo` | end | Photographic models when you want a little extra crispness. | `high quality photo, natural lighting, sharp focus, fine detail` |
+| `Pony` | start | Pony-family models (score tags). | `score_9, score_8_up, score_7_up` |
+| `Illustrious` | start | Illustrious / NoobAI-family models. | `masterpiece, best quality, very aesthetic, absurdres` |
 
-| Negative preset | Placed | Use with |
-| --- | --- | --- |
-| `None` | — | Only your own `negative_prompt`. |
-| `Standard` | end | Most SDXL models (default). |
-| `Photo` | end | Photo restyles: also avoids drawn, anime and CGI looks. |
-| `Pony` | start | Pony-family models. |
-| `Illustrious` | end | Illustrious / NoobAI-family models. |
+| Negative preset | Placed | Use with | Text added |
+| --- | --- | --- | --- |
+| `None` | — | Only your own `negative_prompt`. | — |
+| `Standard` | end | Most SDXL models (default). | `lowres, blurry, jpeg artifacts, watermark, signature, text, logo, worst quality, low quality` |
+| `Photo` | end | Photo restyles: also avoids drawn, anime and CGI looks. | Standard + `cartoon, anime, illustration, painting, 3d render, cgi, plastic skin, oversaturated` |
+| `Pony` | start | Pony-family models. | `score_4, score_5, score_6, lowres, blurry, watermark, text` |
+| `Illustrious` | end | Illustrious / NoobAI-family models. | `worst quality, low quality, lowres, bad anatomy, bad hands, jpeg artifacts, watermark, signature` |
 
 If a future pack update renames a preset, saved workflows keep working through an alias table. A removed name gives a clear error naming the input, not "Value not in list".
 
