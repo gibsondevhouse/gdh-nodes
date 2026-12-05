@@ -16,13 +16,13 @@ Turns one pass's prompt into SDXL **positive and negative** conditioning in a si
 | `negative_prompt` | text (multiline) | empty | Things to avoid, placed before the negative preset. |
 | `negative_preset` | combo | `Standard` | `None`, `Standard`, `Photo`, `Pony`, `Illustrious`. |
 | `size_conditioning` *(advanced)* | dynamic combo | `Auto (match latent)` | `Auto (match latent)` or `Custom` (reveals the six inputs below). |
-| `original_width` *(Custom only)* | int, `16`..`16384`, step `8` | `1024` | Source size SDXL should assume. |
+| `original_width` *(Custom only)* | int, `16`..`16384`, step `8` | `1024` | Source width. Higher than the target nudges toward high-resolution detail. |
 | `original_height` *(Custom only)* | int, `16`..`16384`, step `8` | `1024` | Source height. Higher than the target nudges toward high-resolution detail. |
 | `crop_left` *(Custom only)* | int, `0`..`16384`, step `8` | `0` | Must be smaller than `original_width`. |
 | `crop_top` *(Custom only)* | int, `0`..`16384`, step `8` | `0` | Must be smaller than `original_height`. |
 | `target_width` *(Custom only)* | int, `16`..`16384`, step `8` | `1024` | Should equal your latent width. |
 | `target_height` *(Custom only)* | int, `16`..`16384`, step `8` | `1024` | Should equal your latent height. |
-| `zero_empty_negative` *(advanced)* | boolean (`zero out`/`encode empty`) | `encode empty` (`false`) | Only matters when the final negative text is empty. |
+| `zero_empty_negative` *(advanced)* | boolean (`zero out`/`encode empty`) | `encode empty` (`false`) | Only matters when `negative_preset` is `None` and `negative_prompt` is empty (does nothing with the default `Standard` preset). |
 
 *(advanced)* inputs sit in the node's advanced section. They are always visible if the ComfyUI setting **Always show advanced widgets** is on.
 
@@ -117,7 +117,7 @@ Wire the **same** scene text and the **same** style text into all three nodes (f
 
 ### Pony / Illustrious models
 
-Set `quality_preset` and `negative_preset` to the matching family. The tags are placed at the start of the text, where these models expect them. Set CLIP skip on `GDH SDXL Loader` (usually `-2`), not here.
+Set `quality_preset` and `negative_preset` to the matching family. Quality tags are placed at the start of the positive, where these models expect them (Pony negative tags also go at the start; Illustrious negative tags go at the end). Set CLIP skip on `GDH SDXL Loader` (usually `-2`), not here.
 
 ## Bypass and API use
 
