@@ -142,6 +142,11 @@ class TestSDXLPromptSchema(unittest.TestCase):
             for name in presets:
                 self.assertIn(name, tooltip, f"{input_id} tooltip never mentions {name}")
 
+    def test_zero_out_tooltip_names_when_it_applies(self):
+        tooltip = _input_by_id(self.schema, "zero_empty_negative").tooltip
+        self.assertIn("negative_preset None", tooltip)
+        self.assertIn("empty negative_prompt", tooltip)
+
     def test_v1_serialization_smoke(self):
         input_types = GDHSDXLPrompt.INPUT_TYPES()
         self.assertIn("size_conditioning", input_types["required"])

@@ -232,9 +232,11 @@ class GDHSDXLPrompt(io.ComfyNode):
                     label_off="encode empty",
                     advanced=True,
                     tooltip=(
-                        "Only matters when the final negative text is empty. Off: encode empty "
-                        "text (ComfyUI's usual behavior). On: send all-zero negative conditioning "
-                        "(what the diffusers SDXL pipeline does when no negative is given)."
+                        "Only matters when the negative is empty, which needs negative_preset None "
+                        "and an empty negative_prompt (with the default Standard preset this does "
+                        "nothing). Off: encode empty text (ComfyUI's usual behavior). On: send "
+                        "all-zero negative conditioning (what the diffusers SDXL pipeline does when "
+                        "no negative is given)."
                     ),
                 ),
             ],
