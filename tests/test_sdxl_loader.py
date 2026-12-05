@@ -292,6 +292,31 @@ class TestExecuteValidation(unittest.TestCase):
         output = GDHSDXLLoader.execute(ckpt_name="sdxl.safetensors")
         self.assertEqual(_graph_ids(output.expand), ["ckpt"])
 
+    def test_no_active_loras_skips_lora_directory_lookup(self):
+        with patch.object(
+            loader_nodes,
+            "_lora_names",
+            side_effect=AssertionError("should not inspect models/loras"),
+        ):
+            out_zero_count = GDHSDXLLoader.execute(ckpt_name="sdxl.safetensors", lora_count=0)
+            out_disabled = GDHSDXLLoader.execute(
+                ckpt_name="sdxl.safetensors",
+                lora_count=1,
+                lora_1_enabled=False,
+                lora_1_name="gone.safetensors",
+            )
+            out_zero_strengths = GDHSDXLLoader.execute(
+                ckpt_name="sdxl.safetensors",
+                lora_count=1,
+                lora_1_name="gone.safetensors",
+                lora_1_strength_model=0.0,
+                lora_1_strength_clip=0.0,
+            )
+
+        self.assertEqual(_graph_ids(out_zero_count.expand), ["ckpt"])
+        self.assertEqual(_graph_ids(out_disabled.expand), ["ckpt"])
+        self.assertEqual(_graph_ids(out_zero_strengths.expand), ["ckpt"])
+
     def test_linked_values_do_not_crash(self):
         output = GDHSDXLLoader.execute(
             ckpt_name="sdxl.safetensors",
