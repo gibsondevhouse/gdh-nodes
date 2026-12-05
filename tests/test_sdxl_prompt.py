@@ -20,10 +20,16 @@ from gdh_nodes.core.sdxl_prompt import (  # noqa: E402
     clean_part,
     compose_negative,
     compose_positive,
+    CUSTOM_SIZE_FIELDS,
+    SIZE_AUTO,
+    SIZE_CUSTOM,
+    SIZE_OPTIONS,
+    build_size_cond,
     find_unbalanced_parens,
     resolve_preset,
     spill_report,
 )
+from gdh_nodes.core.sdxl_ksampler import MAX_RESOLUTION, MIN_RESOLUTION  # noqa: E402
 
 
 class PresetTests(unittest.TestCase):
@@ -268,6 +274,122 @@ class SpillReportTests(unittest.TestCase):
         self.assertEqual(spill_report(parts, _words_per_chunk(10)), [])
         parts = compose_negative(prompt, NEGATIVE_PRESETS["Standard"]).parts
         self.assertEqual(spill_report(parts, _words_per_chunk(10)), ["negative_preset"])
+
+
+def _custom(**overrides):
+    payload = {
+        "size_conditioning": SIZE_CUSTOM,
+        "original_width": 1664,
+        "original_height": 2432,
+        "crop_left": 8,
+        "crop_top": 16,
+        "target_width": 832,
+        "target_height": 1216,
+    }
+    payload.update(overrides)
+    return payload
+
+
+class BuildSizeCondTests(unittest.TestCase):
+    def test_options(self):
+        self.assertEqual(SIZE_OPTIONS, ("Auto (match latent)", "Custom"))
+        self.assertEqual(
+            [field[0] for field in CUSTOM_SIZE_FIELDS],
+            ["original_width", "original_height", "crop_left", "crop_top", "target_width", "target_height"],
+        )
+
+    def test_auto_is_empty_and_new_each_call(self):
+        first = build_size_cond({"size_conditioning": SIZE_AUTO})
+        second = build_size_cond(SIZE_AUTO)
+        self.assertEqual(first, {})
+        self.assertEqual(second, {})
+        self.assertIsNot(first, second)
+
+    def test_custom_maps_to_core_keys(self):
+        self.assertEqual(
+            build_size_cond(_custom()),
+            {
+                "width": 1664,
+                "height": 2432,
+                "crop_w": 8,
+                "crop_h": 16,
+                "target_width": 832,
+                "target_height": 1216,
+            },
+        )
+
+    def test_custom_new_dict_each_call(self):
+        payload = _custom()
+        self.assertIsNot(build_size_cond(payload), build_size_cond(payload))
+
+    def test_custom_string_uses_defaults(self):
+        self.assertEqual(
+            build_size_cond(SIZE_CUSTOM),
+            {"width": 1024, "height": 1024, "crop_w": 0, "crop_h": 0, "target_width": 1024, "target_height": 1024},
+        )
+
+    def test_custom_range_edges(self):
+        result = build_size_cond(
+            _custom(original_width=MAX_RESOLUTION, original_height=MIN_RESOLUTION, crop_left=0, crop_top=0,
+                    target_width=MIN_RESOLUTION, target_height=MAX_RESOLUTION)
+        )
+        self.assertEqual(result["width"], MAX_RESOLUTION)
+        self.assertEqual(result["height"], MIN_RESOLUTION)
+
+    def test_rejects_bad_values_naming_field(self):
+        cases = {
+            "original_width": True,
+            "original_height": 1024.0,
+            "crop_left": -8,
+            "crop_top": "0",
+            "target_width": MIN_RESOLUTION - 8,
+            "target_height": MAX_RESOLUTION + 8,
+        }
+        for field, value in cases.items():
+            with self.subTest(field=field):
+                with self.assertRaises(ValueError) as ctx:
+                    build_size_cond(_custom(**{field: value}))
+                self.assertIn(field, str(ctx.exception))
+
+    def test_crop_must_be_inside_original(self):
+        with self.assertRaises(ValueError) as ctx:
+            build_size_cond(_custom(original_width=1024, crop_left=1024))
+        self.assertEqual(
+            str(ctx.exception), "crop_left (1024) must be smaller than original_width (1024)."
+        )
+        with self.assertRaises(ValueError) as ctx:
+            build_size_cond(_custom(original_height=512, crop_top=600))
+        self.assertIn("crop_top", str(ctx.exception))
+
+    def test_unknown_option(self):
+        for value in ("Bias", {"size_conditioning": "Bias"}, {}):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError) as ctx:
+                    build_size_cond(value)
+                self.assertIn("Auto (match latent), Custom", str(ctx.exception))
+
+    def test_wrong_type(self):
+        with self.assertRaises(ValueError) as ctx:
+            build_size_cond(None)
+        self.assertIn("size_conditioning", str(ctx.exception))
+
+
+class CorePurityTests(unittest.TestCase):
+    def test_core_module_imports_no_comfyui(self):
+        import ast
+        from pathlib import Path
+
+        source = Path(__file__).resolve().parent.parent / "core" / "sdxl_prompt.py"
+        tree = ast.parse(source.read_text(encoding="utf-8"))
+        imported = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                imported.update(alias.name.split(".")[0] for alias in node.names)
+            elif isinstance(node, ast.ImportFrom):
+                imported.add("." * node.level + (node.module or ""))
+        self.assertEqual(
+            imported, {"__future__", "re", "dataclasses", "typing", ".sdxl_ksampler"}
+        )
 
 
 if __name__ == "__main__":
