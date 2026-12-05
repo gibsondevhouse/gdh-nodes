@@ -54,7 +54,7 @@ Implement or modify a ComfyUI V3 node in `gdh-nodes` after a design is chosen (o
    - Cover `NodeClass.GET_SCHEMA()`, `execute(...)`, batch size `B >= 2`, RGBA (`C=4`) for `IMAGE`, optional inputs unplugged & plugged, and input non-mutation (`torch.equal` / `out is not inp`).
 5. **Update `node-manifest.json` ONLY for brand-new nodes** (never to hide a breaking change on a shipped node):
    ```powershell
-   $env:PYTHONPATH = "C:\Users\chris\AppData\Local\Programs\ComfyUI\resources\ComfyUI"
+   $env:PYTHONPATH = "C:\Users\chris\ComfyUI-Installs\ComfyUI\ComfyUI"
    & "C:\Users\chris\Documents\ComfyUI\.venv\Scripts\python.exe" .agents\skills\comfy-node-craft\scripts\node_craft.py manifest --update
    ```
 6. **Verify:**

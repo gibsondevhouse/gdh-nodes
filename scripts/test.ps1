@@ -1,7 +1,15 @@
 $ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$comfyCore = if ($env:COMFYUI_CORE) { $env:COMFYUI_CORE } else { Join-Path $env:LOCALAPPDATA "Programs\ComfyUI\resources\ComfyUI" }
+$comfyCore = if ($env:COMFYUI_CORE) { $env:COMFYUI_CORE } else {
+    # ComfyUI Desktop moved its core under ComfyUI-Installs; keep the old location as a fallback.
+    $candidates = @(
+        (Join-Path $HOME "ComfyUI-Installs\ComfyUI\ComfyUI"),
+        (Join-Path $env:LOCALAPPDATA "Programs\ComfyUI\resources\ComfyUI")
+    )
+    $found = $candidates | Where-Object { Test-Path -LiteralPath (Join-Path $_ "comfy_api") } | Select-Object -First 1
+    if ($found) { $found } else { $candidates[0] }
+}
 $venvPython = if ($env:COMFYUI_PYTHON) { $env:COMFYUI_PYTHON } else { Join-Path $HOME "Documents\ComfyUI\.venv\Scripts\python.exe" }
 
 if (-not (Test-Path -LiteralPath $venvPython)) {

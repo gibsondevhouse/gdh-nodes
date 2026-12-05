@@ -15,7 +15,7 @@ One entry point for every ComfyUI V3 custom-node task in `gdh-nodes`. It keeps t
 
 1. **Load pack context once per session** from the repo root using ComfyUI's Python:
    ```powershell
-   $env:PYTHONPATH = "C:\Users\chris\AppData\Local\Programs\ComfyUI\resources\ComfyUI"
+   $env:PYTHONPATH = "C:\Users\chris\ComfyUI-Installs\ComfyUI\ComfyUI"
    & "C:\Users\chris\Documents\ComfyUI\.venv\Scripts\python.exe" .agents\skills\comfy-node-craft\scripts\node_craft.py context
    ```
    This prints `PACK.md`, every registered node (`ALL_NODES`), active `plans/` stage, newest workflow, live ComfyUI status, and any current lint findings. Do not rerun it unless the pack structure changed.
