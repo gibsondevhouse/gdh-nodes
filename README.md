@@ -29,6 +29,17 @@ SDXL-focused KSampler pairing selectable empty-latent resolution presets with `K
 
 See [docs/sdxl-ksampler.md](docs/sdxl-ksampler.md) for inputs, resolution presets, and Pass 1 → Pass 2 handover recipes.
 
+### GDH SDXL Prompt (`GDH_SDXLPrompt`, `GDH/Conditioning`)
+
+SDXL positive and negative conditioning in one node, replacing two `CLIP Text Encode (SDXL)` nodes and negative-prompt boilerplate:
+
+- **Size conditioning that can't go stale:** `Auto (match latent)` lets SDXL's size conditioning follow whatever latent is sampled (preset changes, external latents, inpaint crops). Core `CLIP Text Encode (SDXL)` defaults to a fixed 1024×1024.
+- **Prompt, scene and style parts:** wire the same scene and style into every pass of a multi-pass restyle; parts are joined cleanly without touching weights inside your text.
+- **Quality and negative presets:** `Photo`, `Pony` and `Illustrious` tags placed where each model family expects them, plus a `Standard` negative by default.
+- **Warnings for silent failures:** the console names fields that fall past the first ~75 tokens and fields with a stray parenthesis that cancels later weights.
+
+See [docs/sdxl-prompt.md](docs/sdxl-prompt.md) for inputs, presets, size modes and the three-pass restyle recipe.
+
 ## Installation
 
 1. Clone this repository into your ComfyUI `custom_nodes` directory:

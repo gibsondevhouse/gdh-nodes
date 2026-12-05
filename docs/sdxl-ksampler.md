@@ -10,8 +10,8 @@ external `LATENT` override) with `KSamplerAdvanced`-style multi-pass handover co
 | Input | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `model` | `MODEL` | — | SDXL model (e.g., from `GDH SDXL Loader`). |
-| `positive` | `CONDITIONING` | — | Positive prompt conditioning. |
-| `negative` | `CONDITIONING` | — | Negative prompt conditioning. |
+| `positive` | `CONDITIONING` | — | Positive prompt conditioning, e.g. from [GDH SDXL Prompt](sdxl-prompt.md). |
+| `negative` | `CONDITIONING` | — | Negative prompt conditioning, e.g. from [GDH SDXL Prompt](sdxl-prompt.md). |
 | `latent_image` | `LATENT` (optional) | unplugged | When connected, overrides `latent_resolution` and `batch_size`. |
 | `latent_resolution` | dynamic combo | `1024x1024 (1:1 Square)` | SDXL preset or `Custom` (reveals `width` and `height`). |
 | `width` *(Custom only)* | int, `16`..`16384`, step `8` | `1024` | Custom latent width in pixels (`// 8` in latent space). |
