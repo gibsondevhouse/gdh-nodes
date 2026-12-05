@@ -17,7 +17,7 @@ Turns one pass's prompt into SDXL **positive and negative** conditioning in a si
 | `negative_preset` | combo | `Standard` | `None`, `Standard`, `Photo`, `Pony`, `Illustrious`. |
 | `size_conditioning` *(advanced)* | dynamic combo | `Auto (match latent)` | `Auto (match latent)` or `Custom` (reveals the six inputs below). |
 | `original_width` *(Custom only)* | int, `16`..`16384`, step `8` | `1024` | Source size SDXL should assume. |
-| `original_height` *(Custom only)* | int, `16`..`16384`, step `8` | `1024` | |
+| `original_height` *(Custom only)* | int, `16`..`16384`, step `8` | `1024` | Source height. Higher than the target nudges toward high-resolution detail. |
 | `crop_left` *(Custom only)* | int, `0`..`16384`, step `8` | `0` | Must be smaller than `original_width`. |
 | `crop_top` *(Custom only)* | int, `0`..`16384`, step `8` | `0` | Must be smaller than `original_height`. |
 | `target_width` *(Custom only)* | int, `16`..`16384`, step `8` | `1024` | Should equal your latent width. |
@@ -56,6 +56,8 @@ SDXL takes its overall look (the "pooled" vector) from the **first ~75 tokens** 
 ### Parentheses warning
 
 ComfyUI's weight syntax breaks quietly on a stray `)`: every weight **after** it is ignored, including weights in text this node appends. If any part has unbalanced parentheses, the console warns and names the field. Escape literal parentheses as `\(` and `\)`.
+
+The check runs on each field separately, so a weight that opens in one field and closes in another (for example `(red dress` in `prompt` and `on a beach:1.2)` in `scene`) is reported as unbalanced even though the joined text is fine. Keep each weight inside a single field to avoid the warning.
 
 ## Presets
 
