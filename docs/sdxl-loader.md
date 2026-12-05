@@ -47,6 +47,21 @@ workflow and restored when you reload it.
 Setting a slot's file to `None` does **not** collapse the row; the row stays visible
 until you remove it.
 
+### Strength lock
+
+The `Lock model/clip` toggle keeps each slot's two strengths equal. Switching it on
+copies `strength_model` into `strength_clip` for every visible slot, and a slot you add
+while the lock is on is synced as it appears. While it is on, editing either slider
+mirrors the other for that slot. Switching it off leaves the current values alone, and
+hidden slots are never rewritten behind your back. The lock adds no input: the
+preference is stored in the node's workflow properties, not in `widgets_values`.
+
+### Reordering
+
+Right-click the node and choose `Swap LoRA N ↔ N+1` to exchange everything about two
+adjacent visible slots — on/off state, file, and both strengths. Only values move; the
+schema, slot count, and saved widget layout are unchanged, and a swap is one undo step.
+
 ## Which slots actually load
 
 A slot is skipped when it is disabled, set to `None`, or when **both** strengths are
@@ -99,5 +114,6 @@ checkpoint loader in front and wire its `MODEL`/`CLIP` into your sampler instead
 
 The node is a normal V3 node with standard widgets. Every input in the tables above is
 part of the API prompt and required, except `vae`, which is optional. The
-`+ Add LoRA` / `- Remove LoRA` buttons are marked `serialize: false` in their widget
-options, so they are excluded from both saved workflows and API prompts.
+`+ Add LoRA` / `- Remove LoRA` buttons and the strength lock are UI-only controls
+marked `serialize: false`, and the reorder menu is UI-only too; none of them adds an
+input or shifts the stored slot values.
