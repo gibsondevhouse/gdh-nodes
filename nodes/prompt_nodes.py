@@ -156,7 +156,8 @@ class GDHSDXLPrompt(io.ComfyNode):
                     tooltip=(
                         "Main positive prompt for this pass. Put the most important words first: "
                         "SDXL takes its overall look from roughly the first 75 tokens. Supports "
-                        "(word:1.2) weights and {a|b} choices."
+                        "(word:1.2) weights and {a|b} choices ({a|b} works in typed text only; "
+                        "text wired in from another node is used as-is)."
                     ),
                 ),
                 io.String.Input(
