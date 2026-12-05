@@ -184,9 +184,10 @@ class GDHSDXLPrompt(io.ComfyNode):
                     options=list(QUALITY_PRESETS),
                     default=DEFAULT_QUALITY_PRESET,
                     tooltip=(
-                        "Adds quality tags to the positive. Choose None for SDXL base and most "
-                        "photo models, Pony or Illustrious for those model families (their tags "
-                        "are placed at the start, where those models expect them)."
+                        "Adds quality tags to the positive. None (default) adds nothing and suits "
+                        "SDXL base and most finetunes. Photo adds a few crispness tags at the end "
+                        "for photographic models. Pony or Illustrious add those families' quality "
+                        "tags at the start, where those models expect them."
                     ),
                 ),
                 io.String.Input(
