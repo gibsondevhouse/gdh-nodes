@@ -93,3 +93,64 @@ def resolve_preset(
 ) -> PromptPreset:
     """Look up a preset by name (or old alias). Unknown names raise ``ValueError``."""
     return presets[canonical_preset_name(name, presets, input_name=input_name, aliases=aliases)]
+
+
+# --- Composition -------------------------------------------------------------
+
+PART_SEPARATOR = ", "
+"""Joins non-empty parts. The space keeps a following ``embedding:name`` recognized."""
+
+_EDGE_CHARS = " ,\t\r\n"
+
+
+@dataclass(frozen=True)
+class ComposedPrompt:
+    """Final text plus the non-empty ``(field, text)`` parts it was built from, in order."""
+
+    text: str
+    parts: tuple[tuple[str, str], ...]
+
+
+def clean_part(text: object, field: str = "text") -> str:
+    """Trim whitespace and stray leading/trailing commas. Interior text is never changed.
+
+    Non-string input raises ``ValueError`` naming ``field``.
+    """
+    if not isinstance(text, str):
+        raise ValueError(f"{field}: expected text, got {type(text).__name__}.")
+    return text.strip(_EDGE_CHARS)
+
+
+def _compose(
+    user_parts: list[tuple[str, object]],
+    preset: PromptPreset,
+    preset_field: str,
+) -> ComposedPrompt:
+    preset_part = (preset_field, clean_part(preset.text, preset_field))
+    ordered: list[tuple[str, str]] = []
+    if preset.position == "start":
+        ordered.append(preset_part)
+    ordered.extend((field, clean_part(value, field)) for field, value in user_parts)
+    if preset.position != "start":
+        ordered.append(preset_part)
+    parts = tuple((field, text) for field, text in ordered if text)
+    return ComposedPrompt(PART_SEPARATOR.join(text for _, text in parts), parts)
+
+
+def compose_positive(
+    prompt: object,
+    scene: object,
+    style: object,
+    quality: PromptPreset,
+) -> ComposedPrompt:
+    """Positive = [quality if start], prompt, scene, style, [quality if end]."""
+    return _compose(
+        [("prompt", prompt), ("scene", scene), ("style", style)],
+        quality,
+        "quality_preset",
+    )
+
+
+def compose_negative(negative_prompt: object, preset: PromptPreset) -> ComposedPrompt:
+    """Negative = [preset if start], negative_prompt, [preset if end]."""
+    return _compose([("negative_prompt", negative_prompt)], preset, "negative_preset")

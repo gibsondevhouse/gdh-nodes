@@ -11,10 +11,15 @@ from gdh_nodes.core.sdxl_prompt import (  # noqa: E402
     DEFAULT_QUALITY_PRESET,
     NEGATIVE_PRESETS,
     NO_PRESET,
+    PART_SEPARATOR,
     PRESET_ALIASES,
     QUALITY_PRESETS,
+    ComposedPrompt,
     PromptPreset,
     canonical_preset_name,
+    clean_part,
+    compose_negative,
+    compose_positive,
     resolve_preset,
 )
 
@@ -105,6 +110,86 @@ class PresetTests(unittest.TestCase):
         with self.assertRaises(Exception):
             QUALITY_PRESETS["Photo"].text = "x"  # type: ignore[misc]
         self.assertIsInstance(QUALITY_PRESETS["Photo"], PromptPreset)
+
+
+class CleanPartTests(unittest.TestCase):
+    def test_trims_whitespace_and_edge_commas(self):
+        self.assertEqual(clean_part("  , red dress ,, \n"), "red dress")
+        self.assertEqual(clean_part(",\t,"), "")
+        self.assertEqual(clean_part(""), "")
+
+    def test_interior_text_untouched(self):
+        text = "(red dress:1.2),  \\(logo\\)\nembedding:foo ,, bar"
+        self.assertEqual(clean_part(text), text)
+
+    def test_non_string_names_field(self):
+        with self.assertRaises(ValueError) as ctx:
+            clean_part(["a"], "scene")
+        self.assertEqual(str(ctx.exception), "scene: expected text, got list.")
+
+
+class ComposeTests(unittest.TestCase):
+    NONE = QUALITY_PRESETS["None"]
+
+    def test_full_positive_order_end_preset(self):
+        result = compose_positive("woman, ", " beach ", ",film photo", QUALITY_PRESETS["Photo"])
+        self.assertIsInstance(result, ComposedPrompt)
+        self.assertEqual(
+            result.text,
+            "woman, beach, film photo, " + QUALITY_PRESETS["Photo"].text,
+        )
+        self.assertEqual(
+            [field for field, _ in result.parts],
+            ["prompt", "scene", "style", "quality_preset"],
+        )
+
+    def test_start_preset_goes_first(self):
+        result = compose_positive("woman", "", "", QUALITY_PRESETS["Pony"])
+        self.assertEqual(result.text, QUALITY_PRESETS["Pony"].text + ", woman")
+        self.assertEqual([f for f, _ in result.parts], ["quality_preset", "prompt"])
+
+    def test_empty_parts_dropped_no_double_commas(self):
+        result = compose_positive(" , ", "beach", "  ", self.NONE)
+        self.assertEqual(result.text, "beach")
+        self.assertEqual(result.parts, (("scene", "beach"),))
+        self.assertNotIn(", ,", compose_positive("a,", ",", ",b", self.NONE).text)
+
+    def test_everything_empty(self):
+        result = compose_positive("", "", "", self.NONE)
+        self.assertEqual(result.text, "")
+        self.assertEqual(result.parts, ())
+
+    def test_interior_syntax_preserved(self):
+        prompt = "(red dress:1.2)\nembedding:goodhands, \\(text\\)"
+        result = compose_positive(prompt, "", "", self.NONE)
+        self.assertEqual(result.text, prompt)
+
+    def test_no_dedup(self):
+        result = compose_positive("photo", "photo", "photo", self.NONE)
+        self.assertEqual(result.text, "photo, photo, photo")
+
+    def test_negative_end_and_start(self):
+        standard = NEGATIVE_PRESETS["Standard"]
+        self.assertEqual(
+            compose_negative("hats", standard).text, "hats" + PART_SEPARATOR + standard.text
+        )
+        pony = NEGATIVE_PRESETS["Pony"]
+        result = compose_negative("hats", pony)
+        self.assertEqual(result.text, pony.text + PART_SEPARATOR + "hats")
+        self.assertEqual([f for f, _ in result.parts], ["negative_preset", "negative_prompt"])
+
+    def test_negative_empty(self):
+        result = compose_negative("  ", NEGATIVE_PRESETS["None"])
+        self.assertEqual(result.text, "")
+        self.assertEqual(result.parts, ())
+
+    def test_non_string_part_names_field(self):
+        with self.assertRaises(ValueError) as ctx:
+            compose_positive("a", "b", 3, self.NONE)
+        self.assertIn("style", str(ctx.exception))
+        with self.assertRaises(ValueError) as ctx:
+            compose_negative(None, NEGATIVE_PRESETS["None"])
+        self.assertIn("negative_prompt", str(ctx.exception))
 
 
 if __name__ == "__main__":
