@@ -208,7 +208,8 @@ class GDHSDXLPrompt(io.ComfyNode):
                     default=DEFAULT_NEGATIVE_PRESET,
                     tooltip=(
                         "Adds a ready-made negative. Standard suits most SDXL models; Photo also "
-                        "pushes away from drawn and CGI looks; None uses only your text."
+                        "pushes away from drawn and CGI looks; Pony or Illustrious: match your "
+                        "quality_preset family; None uses only your text."
                     ),
                 ),
                 io.DynamicCombo.Input(

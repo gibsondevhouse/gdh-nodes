@@ -137,7 +137,7 @@ class TestSDXLPromptSchema(unittest.TestCase):
             self.assertTrue(inp.tooltip, f"{inp.id} is missing a tooltip")
 
     def test_preset_tooltips_name_every_option(self):
-        for input_id, presets in (("quality_preset", QUALITY_PRESETS),):
+        for input_id, presets in (("quality_preset", QUALITY_PRESETS), ("negative_preset", NEGATIVE_PRESETS)):
             tooltip = _input_by_id(self.schema, input_id).tooltip
             for name in presets:
                 self.assertIn(name, tooltip, f"{input_id} tooltip never mentions {name}")
