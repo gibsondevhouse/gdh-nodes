@@ -11,7 +11,7 @@ powershell -ExecutionPolicy Bypass -File scripts\test.ps1
 ```
 
 What `scripts\test.ps1` does:
-- Sets `PYTHONPATH` to `C:\Users\chris\AppData\Local\Programs\ComfyUI\resources\ComfyUI` (leaving ComfyUI's `nodes.py` and `tests/` unshadowed).
+- Sets `PYTHONPATH` to `C:\Users\chris\ComfyUI-Installs\ComfyUI\ComfyUI` (leaving ComfyUI's `nodes.py` and `tests/` unshadowed).
 - Runs `C:\Users\chris\Documents\ComfyUI\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v`.
 - Runs `node_craft.py lint --require-schema` (AST rules, `GET_SCHEMA()` tooltips/aliases/IDs, and `node-manifest.json` lockfile).
 
