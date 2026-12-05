@@ -43,8 +43,14 @@ function Ensure-Junction {
     Write-Host "Linked: $LinkPath -> $normalizedTarget"
 }
 
+$customNodesTarget = if ($env:COMFYUI_CUSTOM_NODES) {
+    $env:COMFYUI_CUSTOM_NODES
+} else {
+    Join-Path $HOME "Documents\ComfyUI\custom_nodes\gdh-nodes"
+}
+
 Ensure-Junction `
-    -LinkPath "C:\Users\chris\Documents\ComfyUI\custom_nodes\gdh-nodes" `
+    -LinkPath $customNodesTarget `
     -TargetPath $repoRoot
 
 Ensure-Junction `

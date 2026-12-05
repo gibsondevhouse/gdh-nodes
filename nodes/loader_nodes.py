@@ -22,9 +22,9 @@ from ..core.sdxl_loader import (
 )
 
 
-def _hidden_extra() -> dict[str, bool]:
+def _hidden_extra(hidden: bool = True) -> dict[str, bool] | None:
     """Fresh hidden hint per input (``io.Input`` keeps the dict by reference)."""
-    return {"hidden": True}
+    return {"hidden": True} if hidden else None
 
 
 def _checkpoint_names() -> list[str]:
@@ -37,15 +37,28 @@ def _lora_names() -> list[str]:
     return [NONE_LORA, *folder_paths.get_filename_list("loras")]
 
 
+def _strength_input(slot: int, field: str, tooltip: str, *, hidden: bool) -> io.Float.Input:
+    """Build a numeric strength field for one LoRA slot."""
+    return io.Float.Input(
+        lora_input_id(slot, field),
+        default=1.0,
+        min=STRENGTH_MIN,
+        max=STRENGTH_MAX,
+        step=STRENGTH_STEP,
+        display_mode=io.NumberDisplay.number,
+        socketless=True,
+        extra_dict=_hidden_extra(hidden),
+        tooltip=tooltip,
+    )
+
+
 def _lora_slot_inputs(slot: int, lora_options: list[str]) -> list[io.Input]:
     """The four per-slot widgets; slots above 1 start hidden in the UI.
 
     All four are ``socketless``: they are widget-only controls, so hiding a
     slot can never leave a dangling link on a hidden widget.
     """
-    def hidden() -> dict[str, bool] | None:
-        return _hidden_extra() if slot > 1 else None
-
+    hidden = slot > 1
     return [
         io.Boolean.Input(
             lora_input_id(slot, "enabled"),
@@ -53,7 +66,7 @@ def _lora_slot_inputs(slot: int, lora_options: list[str]) -> list[io.Input]:
             label_on="On",
             label_off="Off",
             socketless=True,
-            extra_dict=hidden(),
+            extra_dict=_hidden_extra(hidden),
             tooltip=f"Bypass LoRA slot {slot} without losing its file or strengths.",
         ),
         io.Combo.Input(
@@ -61,30 +74,20 @@ def _lora_slot_inputs(slot: int, lora_options: list[str]) -> list[io.Input]:
             options=lora_options,
             default=NONE_LORA,
             socketless=True,
-            extra_dict=hidden(),
+            extra_dict=_hidden_extra(hidden),
             tooltip=f"LoRA file for slot {slot} ('None' leaves the slot empty).",
         ),
-        io.Float.Input(
-            lora_input_id(slot, "strength_model"),
-            default=1.0,
-            min=STRENGTH_MIN,
-            max=STRENGTH_MAX,
-            step=STRENGTH_STEP,
-            display_mode=io.NumberDisplay.slider,
-            socketless=True,
-            extra_dict=hidden(),
-            tooltip=f"UNet strength for slot {slot}; 0.0 leaves the model untouched.",
+        _strength_input(
+            slot,
+            "strength_model",
+            f"UNet strength for slot {slot}; 0.0 leaves the model untouched.",
+            hidden=hidden,
         ),
-        io.Float.Input(
-            lora_input_id(slot, "strength_clip"),
-            default=1.0,
-            min=STRENGTH_MIN,
-            max=STRENGTH_MAX,
-            step=STRENGTH_STEP,
-            display_mode=io.NumberDisplay.slider,
-            socketless=True,
-            extra_dict=hidden(),
-            tooltip=f"CLIP strength for slot {slot}; 0.0 leaves the text encoder untouched.",
+        _strength_input(
+            slot,
+            "strength_clip",
+            f"CLIP strength for slot {slot}; 0.0 leaves the text encoder untouched.",
+            hidden=hidden,
         ),
     ]
 
@@ -115,7 +118,7 @@ class GDHSDXLLoader(io.ComfyNode):
                 "clip_skip",
                 default=NOOP_CLIP_SKIP,
                 min=CLIP_SKIP_MIN,
-                max=-1,
+                max=NOOP_CLIP_SKIP,
                 step=1,
                 advanced=True,
                 tooltip=(
@@ -198,7 +201,7 @@ class GDHSDXLLoader(io.ComfyNode):
         fail with one error naming the file and slot, before this node's loader
         subgraph runs.
         """
-        problem = validate_lora_slots(lora_values, lora_count, _lora_names())
+        problem = validate_lora_slots(lora_values, lora_count, _lora_names)
         if problem is not True:
             raise ValueError(problem)
 

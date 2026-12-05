@@ -1,7 +1,7 @@
 {
-  "python.defaultInterpreterPath": "C:\\Users\\chris\\Documents\\ComfyUI\\.venv\\Scripts\\python.exe",
+  "python.defaultInterpreterPath": "${env:USERPROFILE}\\Documents\\ComfyUI\\.venv\\Scripts\\python.exe",
   "python.analysis.extraPaths": [
-    "C:\\Users\\chris\\AppData\\Local\\Programs\\ComfyUI\\resources\\ComfyUI",
+    "${env:LOCALAPPDATA}\\Programs\\ComfyUI\\resources\\ComfyUI",
     "."
   ],
   "python.testing.unittestEnabled": true,

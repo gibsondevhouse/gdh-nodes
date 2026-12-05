@@ -111,6 +111,15 @@ class TestSDXLLoaderSchema(unittest.TestCase):
                 # No finer rounding than the step, so typed == dragged values.
                 self.assertIn(strength.round, (None, 0.05))
 
+    def test_strengths_use_the_scrubbable_number_widget(self):
+        # A slider display is a track plus a plain number field in Nodes 2.0,
+        # which has no drag-to-scrub; the number widget is what KSampler uses
+        # and supports the gesture in both canvases.
+        for slot in range(1, MAX_LORAS + 1):
+            for field in ("strength_model", "strength_clip"):
+                strength = _input_by_id(self.schema, f"lora_{slot}_{field}")
+                self.assertEqual(strength.display_mode, "number")
+
     def test_all_slot_widgets_are_socketless(self):
         self.assertTrue(_input_by_id(self.schema, "lora_count").socketless)
         for slot in range(1, MAX_LORAS + 1):
@@ -282,6 +291,31 @@ class TestExecuteValidation(unittest.TestCase):
     def test_defaults_pass(self):
         output = GDHSDXLLoader.execute(ckpt_name="sdxl.safetensors")
         self.assertEqual(_graph_ids(output.expand), ["ckpt"])
+
+    def test_no_active_loras_skips_lora_directory_lookup(self):
+        with patch.object(
+            loader_nodes,
+            "_lora_names",
+            side_effect=AssertionError("should not inspect models/loras"),
+        ):
+            out_zero_count = GDHSDXLLoader.execute(ckpt_name="sdxl.safetensors", lora_count=0)
+            out_disabled = GDHSDXLLoader.execute(
+                ckpt_name="sdxl.safetensors",
+                lora_count=1,
+                lora_1_enabled=False,
+                lora_1_name="gone.safetensors",
+            )
+            out_zero_strengths = GDHSDXLLoader.execute(
+                ckpt_name="sdxl.safetensors",
+                lora_count=1,
+                lora_1_name="gone.safetensors",
+                lora_1_strength_model=0.0,
+                lora_1_strength_clip=0.0,
+            )
+
+        self.assertEqual(_graph_ids(out_zero_count.expand), ["ckpt"])
+        self.assertEqual(_graph_ids(out_disabled.expand), ["ckpt"])
+        self.assertEqual(_graph_ids(out_zero_strengths.expand), ["ckpt"])
 
     def test_linked_values_do_not_crash(self):
         output = GDHSDXLLoader.execute(

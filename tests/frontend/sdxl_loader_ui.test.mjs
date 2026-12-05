@@ -1,14 +1,18 @@
 // Behavioural tests for web/sdxl_loader_ui.js.
 // Run directly: node tests/frontend/sdxl_loader_ui.test.mjs
 // (tests/test_frontend_ui.py does this from the Python suite.)
+// The fake widgets follow the frontend contract: write the value, then call
+// the callback, which is what Nodes 2.0's update handler and legacy widgets do.
 
 import assert from "node:assert/strict";
+import { test } from "node:test";
 
 import {
     ADD_LABEL,
     LOCK_LABEL,
     LOCK_PROPERTY,
     MAX_LORAS,
+    READY_FLAG,
     REMOVE_LABEL,
     SLOT_FIELDS,
     appendReorderItems,
@@ -30,25 +34,37 @@ const DEFAULTS = {
 };
 
 function makeWidget(name, value) {
-    return { name, value, options: {}, hidden: false, callback: undefined, serialize: true };
+    return {
+        name,
+        value,
+        options: {},
+        hidden: false,
+        disabled: false,
+        callback: undefined,
+        serialize: true,
+    };
 }
 
-function makeNode({ count = 1 } = {}) {
-    const widgets = [makeWidget("lora_count", count)];
-    for (let slot = 1; slot <= MAX_LORAS; slot += 1) {
-        for (const field of SLOT_FIELDS) {
-            const widget = makeWidget(`lora_${slot}_${field}`, DEFAULTS[field]);
-            widget.hidden = slot > count;
-            widgets.push(widget);
+function makeNode({ count = 1, empty = false } = {}) {
+    const widgets = [];
+    if (!empty) {
+        widgets.push(makeWidget("lora_count", count));
+        for (let slot = 1; slot <= MAX_LORAS; slot += 1) {
+            for (const field of SLOT_FIELDS) {
+                const widget = makeWidget(`lora_${slot}_${field}`, DEFAULTS[field]);
+                widget.hidden = slot > count;
+                widgets.push(widget);
+            }
         }
     }
 
     const events = [];
-    return {
+    const node = {
         widgets,
         size: [320, 120],
         properties: {},
         events,
+        dirtyCalls: 0,
         computeSize() {
             const rows = this.widgets.filter((widget) => !widget.hidden).length;
             return [320, 60 + rows * 20];
@@ -56,7 +72,9 @@ function makeNode({ count = 1 } = {}) {
         setSize(size) {
             this.size = size;
         },
-        setDirtyCanvas() {},
+        setDirtyCanvas() {
+            this.dirtyCalls += 1;
+        },
         addWidget(type, name, value, callback, options = {}) {
             const widget = makeWidget(name, value);
             widget.type = type;
@@ -86,6 +104,7 @@ function makeNode({ count = 1 } = {}) {
             setDirtyCanvas() {},
         },
     };
+    return node;
 }
 
 function setStrength(node, slot, model, clip) {
@@ -97,9 +116,6 @@ function fire(widget, value) {
     widget.value = value;
     widget.callback?.(value);
 }
-
-const test = (name, fn) => tests.push([name, fn]);
-const tests = [];
 
 test("setup adds the lock toggle and both buttons once, all non-serialized", () => {
     const node = makeNode();
@@ -178,7 +194,7 @@ test("a slot added while locked is synced as it appears", () => {
     assert.equal(findWidget(node, "lora_3_strength_clip").value, 0.3);
 });
 
-test("locked sliders mirror each other in both directions", () => {
+test("locked strengths mirror each other in both directions", () => {
     const node = makeNode();
     setupNode(node);
     fire(findWidget(node, LOCK_LABEL), true);
@@ -190,7 +206,7 @@ test("locked sliders mirror each other in both directions", () => {
     assert.equal(findWidget(node, "lora_1_strength_model").value, -0.5);
 });
 
-test("unlocked sliders stay independent", () => {
+test("unlocked strengths stay independent", () => {
     const node = makeNode();
     setupNode(node);
 
@@ -225,6 +241,54 @@ test("refreshNode reconciles a stale toggle in both directions", () => {
     node.properties[LOCK_PROPERTY] = false;
     refreshNode(node);
     assert.equal(findWidget(node, LOCK_LABEL).value, false);
+});
+
+test("a strength widget replaced after setup is wrapped on refresh", () => {
+    const node = makeNode();
+    const late = findWidget(node, "lora_1_strength_model");
+    const index = node.widgets.indexOf(late);
+    node.widgets.splice(index, 1);
+    setupNode(node);
+
+    // Restored or replaced widgets can miss the first wrap; refresh covers them.
+    node.widgets.splice(index, 0, late);
+    refreshNode(node);
+    fire(findWidget(node, LOCK_LABEL), true);
+
+    fire(late, 0.25);
+    assert.equal(findWidget(node, "lora_1_strength_clip").value, 0.25);
+});
+
+test("refreshing does not double-wrap an existing strength callback", () => {
+    const node = makeNode();
+    const model = findWidget(node, "lora_1_strength_model");
+    let calls = 0;
+    model.callback = () => {
+        calls += 1;
+    };
+    setupNode(node);
+    refreshNode(node);
+    refreshNode(node);
+    fire(findWidget(node, LOCK_LABEL), true);
+
+    fire(model, 0.15);
+    assert.equal(calls, 1);
+    assert.equal(findWidget(node, "lora_1_strength_clip").value, 0.15);
+});
+
+test("wrapping preserves an existing strength callback exactly once", () => {
+    const node = makeNode();
+    const model = findWidget(node, "lora_1_strength_model");
+    let calls = 0;
+    model.callback = () => {
+        calls += 1;
+    };
+    setupNode(node);
+    fire(findWidget(node, LOCK_LABEL), true);
+
+    fire(model, -0.4);
+    assert.equal(calls, 1);
+    assert.equal(findWidget(node, "lora_1_strength_clip").value, -0.4);
 });
 
 test("a stored lock is restored on reload without touching saved values", () => {
@@ -296,15 +360,29 @@ test("reorderMenuItems offers adjacent swaps for visible slots only", () => {
     assert.equal(findWidget(node, "lora_2_name").value, "a.safetensors");
 });
 
-test("appendReorderItems appends to a menu array and ignores non-arrays", () => {
+test("appendReorderItems adds a divider before swap entries and skips empty states", () => {
     const node = makeNode({ count: 2 });
     setupNode(node);
 
     const options = [{ content: "Existing" }];
     const result = appendReorderItems(node, options);
     assert.equal(result, options);
-    assert.equal(options.length, 2);
-    assert.equal(options[1].content, "Swap LoRA 1 ↔ 2");
+    assert.equal(options.length, 3);
+    assert.equal(options[1], null);
+    assert.equal(options[2].content, "Swap LoRA 1 ↔ 2");
+
+    // No leading divider on an empty menu.
+    const emptyMenu = [];
+    appendReorderItems(node, emptyMenu);
+    assert.equal(emptyMenu.length, 1);
+    assert.equal(emptyMenu[0].content, "Swap LoRA 1 ↔ 2");
+
+    // No trailing divider when there is nothing to swap.
+    const singleNode = makeNode({ count: 1 });
+    setupNode(singleNode);
+    const singleMenu = [{ content: "Existing" }];
+    appendReorderItems(singleNode, singleMenu);
+    assert.equal(singleMenu.length, 1);
 
     assert.equal(appendReorderItems(node, undefined), undefined);
 });
@@ -315,21 +393,69 @@ test("reorderMenuItems is empty with one visible slot", () => {
     assert.deepEqual(reorderMenuItems(node), []);
 });
 
-let failed = 0;
-for (const [name, fn] of tests) {
-    try {
-        await fn();
-        console.log(`ok - ${name}`);
-    } catch (error) {
-        failed += 1;
-        console.error(`not ok - ${name}`);
-        console.error(error);
-    }
-}
+test("late-arriving widgets keep UI controls at the end after retry", async () => {
+    const node = makeNode({ empty: true });
+    setupNode(node);
+    // Nothing appended before schema widgets arrive.
+    assert.equal(node.widgets.length, 0);
 
-if (failed > 0) {
-    console.error(`${failed} of ${tests.length} UI tests failed`);
-    process.exit(1);
-}
+    // Schema widgets arrive before the next tick.
+    const populated = makeNode({ count: 1 });
+    node.widgets.push(...populated.widgets);
+    await new Promise((resolve) => setTimeout(resolve, 15));
 
-console.log(`${tests.length} UI tests passed`);
+    assert.equal(node[READY_FLAG], true);
+    const tail = node.widgets.slice(-3).map((widget) => widget.name);
+    assert.deepEqual(tail, [LOCK_LABEL, ADD_LABEL, REMOVE_LABEL]);
+});
+
+test("add/remove buttons update disabled state and ignore clicks at bounds", () => {
+    const node = makeNode({ count: 0 });
+    setupNode(node);
+    const addBtn = findWidget(node, ADD_LABEL);
+    const removeBtn = findWidget(node, REMOVE_LABEL);
+
+    assert.equal(addBtn.disabled, false);
+    assert.equal(removeBtn.disabled, true);
+
+    removeBtn.callback();
+    assert.equal(findWidget(node, "lora_count").value, 0);
+    assert.deepEqual(node.events, []);
+
+    applyCount(node, MAX_LORAS);
+    assert.equal(addBtn.disabled, true);
+    assert.equal(removeBtn.disabled, false);
+
+    node.events.length = 0;
+    addBtn.callback();
+    assert.equal(findWidget(node, "lora_count").value, MAX_LORAS);
+    assert.deepEqual(node.events, []);
+});
+
+test("resizeNode preserves widened width and expands narrow nodes to minWidth", () => {
+    const node = makeNode({ count: 1 });
+    node.size = [500, 120];
+    setupNode(node);
+    assert.equal(node.size[0], 500);
+
+    const narrow = makeNode({ count: 1 });
+    narrow.size = [100, 120];
+    setupNode(narrow);
+    assert.equal(narrow.size[0], 320);
+});
+
+test("mirrorSlotStrength skips redundant writes when target already matches", () => {
+    const node = makeNode({ count: 1 });
+    setupNode(node);
+    fire(findWidget(node, LOCK_LABEL), true);
+
+    const model = findWidget(node, "lora_1_strength_model");
+    const before = node.dirtyCalls;
+    // Value is already 1.0 in both fields.
+    fire(model, 1.0);
+    assert.equal(node.dirtyCalls, before);
+
+    fire(model, 0.75);
+    assert.equal(node.dirtyCalls, before + 1);
+    assert.equal(findWidget(node, "lora_1_strength_clip").value, 0.75);
+});

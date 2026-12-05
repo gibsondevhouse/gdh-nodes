@@ -1,5 +1,8 @@
 // Pure UI logic for GDH_SDXLLoader. No ComfyUI imports, so this module runs in
 // both the browser and plain Node (see tests/frontend/sdxl_loader_ui.test.mjs).
+// Kept as `.js` rather than `.mjs` to avoid Windows MIME-type issues; ComfyUI's
+// /extensions glob picks it up too, which is harmless because it has no
+// top-level side effects and ES modules deduplicate by URL.
 // The extension glue lives in ./sdxl_loader.js.
 
 export const NODE_ID = "GDH_SDXLLoader";
@@ -58,6 +61,14 @@ function markDirty(node) {
     node.graph?.setDirtyCanvas?.(true, true);
 }
 
+function syncButtons(node, count) {
+    const addButton = findWidget(node, ADD_LABEL);
+    if (addButton) addButton.disabled = count >= MAX_LORAS;
+
+    const removeButton = findWidget(node, REMOVE_LABEL);
+    if (removeButton) removeButton.disabled = count <= 0;
+}
+
 function syncSlots(node) {
     // lora_count only carries the visible slot count, so it stays hidden even
     // though it is the value the buttons write to.
@@ -71,6 +82,7 @@ function syncSlots(node) {
             setWidgetVisible(widgets[field], visible);
         }
     }
+    syncButtons(node, count);
 }
 
 function resizeNode(node) {
@@ -110,7 +122,7 @@ function withCanvasChange(node, action) {
 // --- Strength lock -------------------------------------------------------
 // Model strength is the master value when the lock is switched on: every
 // visible slot gets CLIP = model (slots added while locked sync as they
-// appear). While locked, editing either slider mirrors the other.
+// appear). While locked, editing either strength field mirrors the other.
 
 // The property is the source of truth; the toggle only displays it.
 export function readLock(node) {
@@ -167,7 +179,7 @@ function mirrorSlotStrength(node, slot, sourceField) {
     if (!source || !target) return false;
 
     const value = Number(source.value);
-    if (!Number.isFinite(value)) return false;
+    if (!Number.isFinite(value) || target.value === value) return false;
 
     node[SYNC_GUARD] = true;
     try {
@@ -179,6 +191,12 @@ function mirrorSlotStrength(node, slot, sourceField) {
     return true;
 }
 
+// Both renderers call the live widget's callback after a value change: the
+// legacy canvas from the concrete widget's setValue(), and Nodes 2.0 from its
+// Vue update handler (processedWidgetRenderModel.createWidgetUpdateHandler)
+// after writing the live widget. Wrapping the callback therefore mirrors in
+// both canvases without a second renderer-specific path. Verified against
+// comfyui_frontend_package 1.59.15.
 function wrapStrengthWidgets(node) {
     for (let slot = 1; slot <= MAX_LORAS; slot += 1) {
         const widgets = slotWidgets(node, slot);
@@ -225,8 +243,8 @@ export function swapSlots(node, slotA, slotB) {
             first[field].value = second[field].value;
             second[field].value = value;
         }
+        markDirty(node);
     });
-    markDirty(node);
     return true;
 }
 
@@ -246,7 +264,12 @@ export function reorderMenuItems(node) {
 
 export function appendReorderItems(node, options) {
     if (!Array.isArray(options)) return options;
-    options.push(...reorderMenuItems(node));
+    const items = reorderMenuItems(node);
+    if (items.length === 0) return options;
+    if (options.length > 0 && options[options.length - 1] !== null) {
+        options.push(null);
+    }
+    options.push(...items);
     return options;
 }
 
@@ -302,22 +325,23 @@ export function ensureUi(node) {
 export function refreshNode(node) {
     ensureUi(node);
     syncToggle(node);
+    // Restored or replaced widgets can miss the first wrap; configure() and
+    // later refreshes are the reliable second pass.
+    wrapStrengthWidgets(node);
     syncSlots(node);
     resizeNode(node);
 }
 
 export function setupNode(node, retries = 2) {
     if (!node || node[READY_FLAG]) return;
-    ensureUi(node);
     if (!findWidget(node, COUNT_WIDGET)) {
         if (retries > 0) {
-            // In Nodes 2.0 widgets can land a tick after node creation.
+            // Some frontend builds can deliver widgets a tick after creation;
+            // wait before appending UI widgets so they always land at the end.
             setTimeout(() => setupNode(node, retries - 1), 0);
         }
         return;
     }
-    wrapStrengthWidgets(node);
-    syncSlots(node);
-    resizeNode(node);
+    refreshNode(node);
     node[READY_FLAG] = true;
 }
