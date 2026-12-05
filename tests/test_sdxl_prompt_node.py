@@ -339,5 +339,79 @@ class TestSDXLPromptExecute(unittest.TestCase):
                 self.assertIn(field, str(ctx.exception))
 
 
+class TestSDXLPromptValidation(unittest.TestCase):
+    def test_known_and_unlinked_presets_pass(self):
+        self.assertIs(GDHSDXLPrompt.validate_inputs(quality_preset="Pony", negative_preset="Photo"), True)
+        self.assertIs(GDHSDXLPrompt.validate_inputs(), True)
+        self.assertIs(GDHSDXLPrompt.validate_inputs(quality_preset=None, negative_preset="None"), True)
+
+    def test_unknown_preset_names_input(self):
+        message = GDHSDXLPrompt.validate_inputs(quality_preset="None", negative_preset="Old Name")
+        self.assertIsInstance(message, str)
+        self.assertTrue(message.startswith("negative_preset: 'Old Name' no longer exists."))
+        message = GDHSDXLPrompt.validate_inputs(quality_preset="Gone")
+        self.assertIn("quality_preset", message)
+
+    def test_alias_accepted_in_validate_and_execute(self):
+        from gdh_nodes.core import sdxl_prompt
+
+        with patch.dict(sdxl_prompt.PRESET_ALIASES, {"Old Standard": "Standard"}):
+            self.assertIs(GDHSDXLPrompt.validate_inputs(negative_preset="Old Standard"), True)
+            result = _run(negative_preset="Old Standard")
+        self.assertEqual(result.args[3], NEGATIVE_PRESETS["Standard"].text)
+
+
+class TestSDXLPromptWarnings(unittest.TestCase):
+    def setUp(self):
+        patcher = patch.dict(sys.modules, {"nodes": _comfy_core_nodes()})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_clean_prompt_logs_nothing(self):
+        with self.assertNoLogs(level="WARNING"):
+            _run(prompt="(red dress:1.2), \\(logo\\)", quality_preset="Photo")
+
+    def test_stray_paren_warning_names_field(self):
+        with self.assertLogs(level="WARNING") as logs:
+            _run(scene="beach :)")
+        self.assertEqual(len(logs.output), 1)
+        self.assertIn("GDH SDXL Prompt: scene: stray ')' at position 7", logs.output[0])
+        self.assertIn("\\( or \\)", logs.output[0])
+
+    def test_unclosed_paren_in_negative_warns(self):
+        with self.assertLogs(level="WARNING") as logs:
+            _run(negative_prompt="(blurry")
+        self.assertIn("negative_prompt: unclosed '('", logs.output[0])
+
+    def test_spill_warning_names_late_fields(self):
+        prompt = " ".join(f"w{i}" for i in range(9))  # FakeClip: 10 words per chunk
+        with self.assertLogs(level="WARNING") as logs:
+            _run(prompt=prompt, scene="beach sand", style="film photo", quality_preset="Photo")
+        self.assertEqual(len(logs.output), 1)
+        self.assertIn("positive is 3 chunks", logs.output[0])
+        self.assertIn("'style' and quality tags start after token 75", logs.output[0])
+
+    def test_single_late_field_uses_singular(self):
+        prompt = " ".join(f"w{i}" for i in range(10))
+        with self.assertLogs(level="WARNING") as logs:
+            _run(prompt=prompt, scene="beach", style="")
+        self.assertIn("'scene' starts after token 75", logs.output[0])
+
+    def test_long_prompt_alone_does_not_warn(self):
+        prompt = " ".join(f"w{i}" for i in range(25))
+        with self.assertNoLogs(level="WARNING"):
+            _run(prompt=prompt, scene="", style="")
+
+    def test_long_negative_does_not_warn(self):
+        negative = " ".join(f"w{i}" for i in range(25))
+        with self.assertNoLogs(level="WARNING"):
+            _run(negative_prompt=negative)
+
+    def test_everything_empty_logs_info(self):
+        with self.assertLogs(level="INFO") as logs:
+            _run(prompt="", scene="", style="", negative_preset="None")
+        self.assertIn("both empty", logs.output[0])
+
+
 if __name__ == "__main__":
     unittest.main()
