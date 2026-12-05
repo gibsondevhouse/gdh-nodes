@@ -48,7 +48,7 @@ flowchart TD
 
 ### Stages in Level 1
 
-1. **Stage 04 — `GDH_SDXLPrompt`** (`GDH/Conditioning`) — docs: [sdxl-prompt.md](sdxl-prompt.md) ([GDH-5](https://linear.app/gdh-nodes/issue/GDH-5/stage-04-gdh-sdxlprompt-unified-sdxl-prompt-and-negative-conditioning))
+1. **Stage 04 — `GDH_SDXLPrompt`** (`GDH/Conditioning`) — **Complete on `stage/04-sdxl-prompt` (ready for PR into `master`)** · docs: [sdxl-prompt.md](sdxl-prompt.md) · workflow: [sdxl-prompt-basic.json](../workflows/sdxl-prompt-basic.json) ([GDH-5](https://linear.app/gdh-nodes/issue/GDH-5/stage-04-gdh-sdxlprompt-unified-sdxl-prompt-and-negative-conditioning))
    - **Replaces:** Dual `CLIPTextEncodeSDXL` nodes + repetitive negative-prompt boilerplate.
    - **Role:** Clean bridge between `GDH_SDXLLoader` (`CLIP`) and SDXL samplers, with positive/negative text boxes, optional negative/quality presets, optional scene/style suffix appending, and automatic SDXL target-size conditioning.
 2. **Stage 05 — `GDH_MaskPrep`** (`GDH/Masking`) ([GDH-6](https://linear.app/gdh-nodes/issue/GDH-6/stage-05-gdh-maskprep-reusable-mask-grow-feather-subtract-and-preview))
