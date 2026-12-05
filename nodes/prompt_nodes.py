@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from comfy_api.latest import io
 
 from ..core.sdxl_ksampler import RESOLUTION_STEP
@@ -13,6 +15,10 @@ from ..core.sdxl_prompt import (
     QUALITY_PRESETS,
     SIZE_AUTO,
     SIZE_CUSTOM,
+    build_size_cond,
+    compose_negative,
+    compose_positive,
+    resolve_preset,
 )
 
 _CUSTOM_SIZE_TOOLTIPS = {
@@ -40,6 +46,18 @@ def _custom_size_inputs() -> list[io.Int.Input]:
         )
         for input_id, _, default, low, high in CUSTOM_SIZE_FIELDS
     ]
+
+
+def _zero_out(conditioning: Any) -> Any:
+    """Lazily run core ``ConditioningZeroOut`` (copies every entry's dict, zeros its tensors)."""
+    import nodes as comfy_nodes
+
+    return comfy_nodes.ConditioningZeroOut().zero_out(conditioning)[0]
+
+
+def _encode(clip: Any, text: str, size_cond: dict[str, int]) -> Any:
+    """Tokenize and encode ``text``; each call gets its own copy of the size keys."""
+    return clip.encode_from_tokens_scheduled(clip.tokenize(text), add_dict=dict(size_cond))
 
 
 class GDHSDXLPrompt(io.ComfyNode):
@@ -204,4 +222,21 @@ class GDHSDXLPrompt(io.ComfyNode):
         size_conditioning,
         zero_empty_negative,
     ) -> io.NodeOutput:
-        raise NotImplementedError("GDH SDXL Prompt: execute lands in the next commit.")
+        """Compose both prompts, encode them with the size keys, and return conditioning + text."""
+        if clip is None:
+            raise ValueError(
+                "clip: no text encoder in this checkpoint. "
+                "Pick a full SDXL checkpoint in GDH SDXL Loader."
+            )
+        quality = resolve_preset(quality_preset, QUALITY_PRESETS, input_name="quality_preset")
+        negative_extra = resolve_preset(negative_preset, NEGATIVE_PRESETS, input_name="negative_preset")
+        positive_prompt = compose_positive(prompt, scene, style, quality)
+        negative_prompt_final = compose_negative(negative_prompt, negative_extra)
+        size_cond = build_size_cond(size_conditioning)
+
+        positive = _encode(clip, positive_prompt.text, size_cond)
+        negative = _encode(clip, negative_prompt_final.text, size_cond)
+        if zero_empty_negative and not negative_prompt_final.text:
+            negative = _zero_out(negative)
+
+        return io.NodeOutput(positive, negative, positive_prompt.text, negative_prompt_final.text)
