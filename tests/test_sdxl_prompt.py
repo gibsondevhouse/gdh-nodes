@@ -20,7 +20,9 @@ from gdh_nodes.core.sdxl_prompt import (  # noqa: E402
     clean_part,
     compose_negative,
     compose_positive,
+    find_unbalanced_parens,
     resolve_preset,
+    spill_report,
 )
 
 
@@ -190,6 +192,82 @@ class ComposeTests(unittest.TestCase):
         with self.assertRaises(ValueError) as ctx:
             compose_negative(None, NEGATIVE_PRESETS["None"])
         self.assertIn("negative_prompt", str(ctx.exception))
+
+
+class ParenTests(unittest.TestCase):
+    def test_balanced_and_plain(self):
+        for text in ("", "red dress", "(red:1.2)", "((a) (b:0.8)) c", "a (b (c:1.3) d) e"):
+            with self.subTest(text=text):
+                self.assertIsNone(find_unbalanced_parens(text))
+
+    def test_escaped_parens_ignored(self):
+        self.assertIsNone(find_unbalanced_parens("logo \\(brand\\)"))
+        self.assertIsNone(find_unbalanced_parens("smile \\)"))
+        self.assertIsNone(find_unbalanced_parens("(a \\) b:1.1)"))
+
+    def test_stray_close(self):
+        self.assertEqual(find_unbalanced_parens("smile :) (red:1.2)"), "stray ')' at position 7")
+        self.assertEqual(find_unbalanced_parens("(a)) b"), "stray ')' at position 3")
+
+    def test_unclosed_open(self):
+        self.assertEqual(find_unbalanced_parens("a (b (c) d"), "unclosed '(' at position 2")
+        self.assertEqual(find_unbalanced_parens("tail \\)("), "unclosed '(' at position 7")
+
+    def test_backslash_before_non_paren_is_not_escape(self):
+        self.assertEqual(find_unbalanced_parens("a\\b )"), "stray ')' at position 4")
+
+
+def _words_per_chunk(limit):
+    """Fake chunk counter: ``limit`` comma/space-separated words per chunk."""
+
+    def count(text):
+        words = [w for w in text.replace(",", " ").split() if w]
+        return max(1, -(-len(words) // limit))
+
+    return count
+
+
+class SpillReportTests(unittest.TestCase):
+    def test_single_chunk_reports_nothing(self):
+        parts = compose_positive("a b c", "d", "e", QUALITY_PRESETS["None"]).parts
+        self.assertEqual(spill_report(parts, _words_per_chunk(10)), [])
+
+    def test_reports_fields_starting_after_chunk_one(self):
+        prompt = " ".join(f"w{i}" for i in range(9))  # 9 words
+        parts = compose_positive(prompt, "beach sand", "film photo", QUALITY_PRESETS["Photo"]).parts
+        # chunk 1 holds 10 words: prompt (9) + "beach"; scene starts in chunk 1.
+        self.assertEqual(
+            spill_report(parts, _words_per_chunk(10)), ["style", "quality_preset"]
+        )
+
+    def test_part_starting_exactly_at_boundary(self):
+        prompt = " ".join(f"w{i}" for i in range(10))  # fills chunk 1 exactly
+        parts = compose_positive(prompt, "beach", "", QUALITY_PRESETS["None"]).parts
+        self.assertEqual(spill_report(parts, _words_per_chunk(10)), ["scene"])
+
+    def test_first_part_never_reported(self):
+        prompt = " ".join(f"w{i}" for i in range(30))
+        parts = compose_positive(prompt, "", "", QUALITY_PRESETS["None"]).parts
+        self.assertEqual(spill_report(parts, _words_per_chunk(10)), [])
+
+    def test_probe_uses_first_word_without_weight_syntax(self):
+        seen = []
+
+        def count(text):
+            seen.append(text)
+            return 1
+
+        parts = (("prompt", "a"), ("style", "(film photo:1.2), grain"))
+        self.assertEqual(spill_report(parts, count), [])
+        self.assertEqual(seen, ["a, film"])
+
+    def test_start_preset_is_checked_like_any_part(self):
+        prompt = " ".join(f"w{i}" for i in range(12))
+        parts = compose_negative(prompt, NEGATIVE_PRESETS["Pony"]).parts
+        # Pony negative goes first, so the user's text is the part that can spill.
+        self.assertEqual(spill_report(parts, _words_per_chunk(10)), [])
+        parts = compose_negative(prompt, NEGATIVE_PRESETS["Standard"]).parts
+        self.assertEqual(spill_report(parts, _words_per_chunk(10)), ["negative_preset"])
 
 
 if __name__ == "__main__":
