@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Any, Iterable, Iterator, Mapping, Sequence
+from typing import Any, Callable, Iterable, Iterator, Mapping, Sequence
 
 from comfy_execution.graph_utils import GraphBuilder
 
@@ -84,16 +84,21 @@ def coerce_strength(value: Any, default: float = 1.0) -> float:
         return default
 
 
+def _are_both_zero(strength_model: float, strength_clip: float) -> bool:
+    """Return True when both strengths are effectively zero."""
+    return (
+        abs(float(strength_model)) < _ZERO_EPSILON
+        and abs(float(strength_clip)) < _ZERO_EPSILON
+    )
+
+
 def _is_zero_strength(entry: LoraEntry) -> bool:
     """A slot is a no-op only when *both* strengths are zero.
 
     Text-encoder-only (model 0.0, clip 0.8) and model-only LoRAs are valid
     setups, so a single zero strength must never drop the slot.
     """
-    return (
-        abs(float(entry.strength_model)) < _ZERO_EPSILON
-        and abs(float(entry.strength_clip)) < _ZERO_EPSILON
-    )
+    return _are_both_zero(entry.strength_model, entry.strength_clip)
 
 
 def _strength_error(slot: int, label: str, value: Any) -> str | None:
@@ -146,7 +151,7 @@ def extract_active_loras(
 def validate_lora_slots(
     values: Mapping[str, Any],
     lora_count: Any,
-    lora_names: Sequence[str],
+    lora_names: Sequence[str] | Callable[[], Sequence[str]],
 ) -> bool | str:
     """Re-check the slots that will actually load, at execution time.
 
@@ -161,7 +166,7 @@ def validate_lora_slots(
 
     count = clamp_lora_count(lora_count)
 
-    available_loras = set(lora_names or ())
+    available_loras: set[str] | None = None
     for slot, name in _enabled_slots(values, count):
         if name is None:
             continue
@@ -182,10 +187,13 @@ def validate_lora_slots(
         if (
             raw_model is not None
             and raw_clip is not None
-            and abs(coerce_strength(raw_model)) < _ZERO_EPSILON
-            and abs(coerce_strength(raw_clip)) < _ZERO_EPSILON
+            and _are_both_zero(coerce_strength(raw_model), coerce_strength(raw_clip))
         ):
             continue
+
+        if available_loras is None:
+            resolved = lora_names() if callable(lora_names) else lora_names
+            available_loras = set(resolved or ())
 
         if name not in available_loras:
             return (
@@ -208,7 +216,7 @@ def build_sdxl_loader_graph(
 
     Node ids are deterministic (``ckpt``, ``clip_skip``, ``lora_<slot>``) so
     ComfyUI's subcache can reuse the checkpoint and every unchanged LoRA when a
-    downstream slider changes.
+    downstream strength changes.
 
     Returns ``(graph, (model, clip, vae))`` where ``model``/``clip`` are
     subgraph links and ``vae`` is either the checkpoint's baked-in VAE link or

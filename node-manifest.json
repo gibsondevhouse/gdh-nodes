@@ -1,0 +1,280 @@
+{
+  "version": 1,
+  "nodes": {
+    "GDH_ExampleInvert": {
+      "category": "GDH/Examples",
+      "is_dev_only": true,
+      "is_deprecated": false,
+      "inputs": [
+        {
+          "id": "image",
+          "type": "IMAGE",
+          "optional": false
+        },
+        {
+          "id": "strength",
+          "type": "FLOAT",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "display_name": "image",
+          "type": "IMAGE"
+        }
+      ]
+    },
+    "GDH_SDXLLoader": {
+      "category": "GDH/Loaders",
+      "is_dev_only": false,
+      "is_deprecated": false,
+      "inputs": [
+        {
+          "id": "ckpt_name",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "vae",
+          "type": "VAE",
+          "optional": true
+        },
+        {
+          "id": "clip_skip",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "lora_count",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "lora_1_enabled",
+          "type": "BOOLEAN",
+          "optional": false
+        },
+        {
+          "id": "lora_1_name",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "lora_1_strength_model",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "lora_1_strength_clip",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "lora_2_enabled",
+          "type": "BOOLEAN",
+          "optional": false
+        },
+        {
+          "id": "lora_2_name",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "lora_2_strength_model",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "lora_2_strength_clip",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "lora_3_enabled",
+          "type": "BOOLEAN",
+          "optional": false
+        },
+        {
+          "id": "lora_3_name",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "lora_3_strength_model",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "lora_3_strength_clip",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "lora_4_enabled",
+          "type": "BOOLEAN",
+          "optional": false
+        },
+        {
+          "id": "lora_4_name",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "lora_4_strength_model",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "lora_4_strength_clip",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "lora_5_enabled",
+          "type": "BOOLEAN",
+          "optional": false
+        },
+        {
+          "id": "lora_5_name",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "lora_5_strength_model",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "lora_5_strength_clip",
+          "type": "FLOAT",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "display_name": "MODEL",
+          "type": "MODEL"
+        },
+        {
+          "display_name": "CLIP",
+          "type": "CLIP"
+        },
+        {
+          "display_name": "VAE",
+          "type": "VAE"
+        }
+      ]
+    },
+    "GDH_SDXLKSampler": {
+      "category": "GDH/Sampling",
+      "is_dev_only": false,
+      "is_deprecated": false,
+      "inputs": [
+        {
+          "id": "model",
+          "type": "MODEL",
+          "optional": false
+        },
+        {
+          "id": "positive",
+          "type": "CONDITIONING",
+          "optional": false
+        },
+        {
+          "id": "negative",
+          "type": "CONDITIONING",
+          "optional": false
+        },
+        {
+          "id": "latent_image",
+          "type": "LATENT",
+          "optional": true
+        },
+        {
+          "id": "latent_resolution",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "optional": false,
+          "options": {
+            "1024x1024 (1:1 Square)": [],
+            "1152x896 (Landscape ~4:3)": [],
+            "1216x832 (Landscape ~3:2)": [],
+            "1344x768 (Landscape ~16:9)": [],
+            "1536x640 (Landscape ~21:9)": [],
+            "896x1152 (Portrait ~3:4)": [],
+            "832x1216 (Portrait ~2:3)": [],
+            "768x1344 (Portrait ~9:16)": [],
+            "640x1536 (Portrait ~9:21)": [],
+            "Custom": [
+              {
+                "id": "width",
+                "type": "INT",
+                "optional": false
+              },
+              {
+                "id": "height",
+                "type": "INT",
+                "optional": false
+              }
+            ]
+          }
+        },
+        {
+          "id": "batch_size",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "seed",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "steps",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "cfg",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "sampler_name",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "scheduler",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "add_noise",
+          "type": "BOOLEAN",
+          "optional": false
+        },
+        {
+          "id": "start_at_step",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "end_at_step",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "return_with_leftover_noise",
+          "type": "BOOLEAN",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "display_name": "LATENT",
+          "type": "LATENT"
+        }
+      ]
+    }
+  }
+}
