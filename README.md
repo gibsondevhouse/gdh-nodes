@@ -1,56 +1,91 @@
 # GDH Nodes
 
-Custom node pack for ComfyUI built with the **ComfyUI V3 API** (`comfy_api.latest`).
+Custom node pack for ComfyUI built on the **ComfyUI V3 API** (`comfy_api.latest`).
 
-## Workspace Layout
+- **Requires:** ComfyUI `0.18+` (V3 extension entrypoint + `enable_expand` support)
+- **Extra Python dependencies:** None (`dependencies = []`)
 
-```text
-gdh-nodes/
-├── __init__.py          # ComfyUI V3 entrypoint (comfy_entrypoint)
-├── core/                # Pure Python/PyTorch logic (easy to unit test)
-├── nodes/               # Thin ComfyUI V3 node wrappers (io.ComfyNode)
-├── tests/               # Fast 1-second unittest checks
-├── workflows/           # Saved ComfyUI .json test workflows
-├── scripts/
-│   ├── setup_links.ps1  # Links ComfyUI custom_nodes\gdh-nodes & .claude\skills
-│   └── test.ps1         # Runs unit tests via ComfyUI's .venv
-├── AGENTS.md            # Canonical AI coding guardrails (Antigravity + Claude Code)
-├── CLAUDE.md            # Imports AGENTS.md for Claude Code
-├── .agents/skills/      # Shared workspace skills (Antigravity + Claude Code via junction)
-└── pyproject.toml       # Pack metadata
-```
+## Nodes
 
-## First-Time Setup (Junctions)
+### GDH SDXL Loader (`GDH_SDXLLoader`, `GDH/Loaders`)
 
-Run the link setup script once to connect this folder to ComfyUI and mirror `.agents/skills` for Claude Code:
+All-in-one SDXL loader combining a checkpoint, optional external VAE, CLIP skip, and up to five LoRA slots in a single node:
+
+- **Automatic baked-in VAE fallback:** Leave `vae` unplugged to use the checkpoint's baked VAE, or connect an external `VAE` to pass it through.
+- **Dynamic LoRA slots (`0`–`5`):** Expand or collapse rows with `+ Add LoRA` / `- Remove LoRA` while preserving hidden slot selections and saving the count in `lora_count`.
+- **Strength lock & reordering:** Toggle `Lock model/clip` to mirror UNet/CLIP weights per slot, and right-click to swap adjacent slots (`Swap LoRA N ↔ N+1`).
+- **Deterministic subgraph caching:** Expands into `CheckpointLoaderSimple` → optional `CLIPSetLastLayer` → `LoraLoader` chain with stable internal IDs so tweaking a downstream LoRA does not reload the checkpoint.
+- **Non-blocking bypassed slots:** Stale filenames in disabled, `"None"`, `0.0`/`0.0`, or hidden slots never block execution.
+
+See [docs/sdxl-loader.md](docs/sdxl-loader.md) for full input, validation, caching, MultiGPU, and API details.
+
+### GDH SDXL KSampler (`GDH_SDXLKSampler`, `GDH/Sampling`)
+
+SDXL-focused KSampler pairing selectable empty-latent resolution presets with `KSamplerAdvanced`-style handover controls:
+
+- **Selectable SDXL empty latent:** Choose from 9 standard SDXL aspect-ratio presets or `Custom` (`width` / `height` + `batch_size`) right on the sampler when `latent_image` is unplugged.
+- **Automatic external `LATENT` override:** Wire an external `LATENT` (for img2img, inpainting, or Pass 2) to automatically override the preset and batch size while preserving `noise_mask` and `batch_index`.
+- **Visible handover controls:** Exposes `add_noise`, `start_at_step`, `end_at_step`, and `return_with_leftover_noise` directly on the node for clean multi-pass / base-to-refiner handovers.
+
+See [docs/sdxl-ksampler.md](docs/sdxl-ksampler.md) for inputs, resolution presets, and Pass 1 → Pass 2 handover recipes.
+
+## Installation
+
+1. Clone this repository into your ComfyUI `custom_nodes` directory:
+   ```bash
+   git clone https://github.com/gibsondevhouse/gdh-nodes.git custom_nodes/gdh-nodes
+   ```
+2. Restart ComfyUI. No extra `pip install` step is required.
+
+<details>
+<summary>Windows NTFS junction setup (optional, for keeping the repo outside custom_nodes)</summary>
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\setup_links.ps1
 ```
 
-This creates two NTFS junctions:
-1. `C:\Users\chris\Documents\ComfyUI\custom_nodes\gdh-nodes` -> `Z:\z-dev\tools\gdh-nodes`
-2. `Z:\z-dev\tools\gdh-nodes\.claude\skills` -> `Z:\z-dev\tools\gdh-nodes\.agents\skills`
+This links `$HOME\Documents\ComfyUI\custom_nodes\gdh-nodes` (override with `$env:COMFYUI_CUSTOM_NODES`) to your checkout and mirrors `.agents\skills` to `.claude\skills`. To remove a junction safely without deleting source files, use File Explorer or `cmd /c rmdir "<junction_path>"`.
 
-## Daily Vibe-Coding Loop
+</details>
 
-1. Ask Antigravity or Claude Code to build/update a node in `core/` + `nodes/` + `tests/`.
-2. Run the 1-second test suite before restarting ComfyUI:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\test.ps1
-   ```
-3. Restart ComfyUI Desktop to load new Python changes and test your node in a workflow.
-4. Commit working milestones in Git so you always have a clean rollback point.
+## Repository Layout
 
-## Temporarily Disabling the Pack
-
-Rename the junction in ComfyUI (`C:\Users\chris\Documents\ComfyUI\custom_nodes\gdh-nodes`) to `gdh-nodes.disabled`. To remove the junction safely without touching your source files in `Z:\z-dev\tools\gdh-nodes`, delete the junction in File Explorer or run:
-
-```cmd
-rmdir "C:\Users\chris\Documents\ComfyUI\custom_nodes\gdh-nodes"
+```text
+gdh-nodes/
+├── __init__.py          # ComfyUI V3 entrypoint (comfy_entrypoint) + WEB_DIRECTORY
+├── core/                # Pure Python/PyTorch logic (unit-testable without a server)
+├── nodes/               # Thin ComfyUI V3 node wrappers (io.ComfyNode)
+├── web/                 # Frontend JS extensions (Legacy Canvas & Nodes 2.0)
+├── docs/                # User-facing node documentation
+├── tests/               # Fast unittest & Node.js UI tests
+├── workflows/           # Saved ComfyUI .json workflows
+├── scripts/             # Junction setup and test runner helpers
+├── pyproject.toml       # Pack metadata & Comfy Registry configuration
+└── LICENSE              # MIT License
 ```
 
-## Nodes
+## Development & Testing
 
-- **`GDH Example Invert`** (`GDH_ExampleInvert`, category `GDH/Examples`): Blends an input image batch with its color-inverted version while preserving the alpha channel on RGBA images.
-- **`GDH SDXL Loader`** (`GDH_SDXLLoader`, category `GDH/Loaders`): SDXL checkpoint plus up to five LoRAs, optional CLIP skip, and automatic baked-in VAE fallback. See [docs/sdxl-loader.md](docs/sdxl-loader.md).
+Run the fast Python + Node.js test suite via ComfyUI's Python environment:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\test.ps1
+```
+
+Override paths if your ComfyUI install lives elsewhere:
+
+```powershell
+$env:COMFYUI_CORE = "C:\path\to\ComfyUI"
+$env:COMFYUI_PYTHON = "C:\path\to\.venv\Scripts\python.exe"
+powershell -ExecutionPolicy Bypass -File scripts\test.ps1
+```
+
+Run the frontend UI behavioural tests directly with Node.js:
+
+```bash
+node tests/frontend/sdxl_loader_ui.test.mjs
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).

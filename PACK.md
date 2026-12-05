@@ -1,0 +1,28 @@
+# GDH Nodes (`gdh-nodes`)
+
+Durable pack brief loaded automatically by `comfy-node-craft context`.
+
+## Purpose & Audience
+
+Personal-first, shareable ComfyUI V3 (`comfy_api.latest`) custom node pack focused on **SDXL** workflows—replacing fragmented multi-node chains and V1 packs with high-performing, easy-to-understand, cache-friendly nodes. (**Flux is out of scope until further notice.**)
+
+## Conventions
+
+- **V3 API only:** `comfy_api.latest` (`io.ComfyNode` with `@classmethod` methods). Never define `NODE_CLASS_MAPPINGS` in `__init__.py`.
+- **Naming:** Every `node_id` is prefixed `GDH_`; every `category` lives under `GDH/...`.
+- **Architecture:** Pure Python/PyTorch logic lives in `core/`; thin `io.ComfyNode` wrappers live in `nodes/` and register in `nodes/__init__.py` (`ALL_NODES`). Optional JS ergonomics live in `web/` and must never be required for API execution.
+- **Compatibility:** Shipped node IDs, input IDs, and input/output order are locked in [node-manifest.json](node-manifest.json). Use `io.NodeReplace` + `is_deprecated=True` for migrations.
+- **Dependencies:** External Python/ML dependencies are permitted when needed for high-performing, pack-replacing nodes (always ask explicit user approval before running `pip install`, and never pin or override `torch`, `torchvision`, `torchaudio`, or `numpy`). Prefer ComfyUI's bundled stack (`torch`, `numpy`, `Pillow`, `scipy`, `einops`, `cv2`, `transformers`, `ultralytics`) when sufficient.
+
+## Shipped & Registered Nodes
+
+| `node_id` | Category | Role | Docs |
+|---|---|---|---|
+| `GDH_SDXLLoader` | `GDH/Loaders` | All-in-one SDXL checkpoint + up to 5 LoRAs + CLIP skip + baked-in VAE fallback | [docs/sdxl-loader.md](docs/sdxl-loader.md) |
+| `GDH_SDXLKSampler` | `GDH/Sampling` | SDXL KSampler with 9 resolution presets (`Custom` escape hatch) & handover controls | [docs/sdxl-ksampler.md](docs/sdxl-ksampler.md) |
+| `GDH_ExampleInvert` | `GDH/Examples` | Starter dev-only example node blending an image with its RGB-inverted copy (alpha preserved) | — |
+
+## Roadmap
+
+- **SDXL Photo Restyle & Series Roadmap:** [docs/sdxl-restyle-roadmap.md](docs/sdxl-restyle-roadmap.md) — Incremental three-level SDXL plan (Level 1 core Background/Clothes/Style pipeline -> Level 2 ControlNet, IP-Adapter, Lighting Harmony & Face Protect -> Level 3 series automation & polish).
+- **Linear Project:** [SDXL Photo Restyle & Series Suite](https://linear.app/gdh-nodes/project/sdxl-photo-restyle-and-series-suite-6a521929a366) (`P-GDH-1`, team `GDH-Nodes`) — tracks Level 1-3 milestones and Stages 04-15 (`GDH-5` through `GDH-16`).
