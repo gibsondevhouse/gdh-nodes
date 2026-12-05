@@ -6,8 +6,9 @@ model. The node in ``nodes/prompt_nodes.py`` only tokenizes and encodes.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
-from typing import Literal, Mapping
+from typing import Callable, Literal, Mapping, Sequence
 
 PresetPosition = Literal["start", "end"]
 
@@ -154,3 +155,59 @@ def compose_positive(
 def compose_negative(negative_prompt: object, preset: PromptPreset) -> ComposedPrompt:
     """Negative = [preset if start], negative_prompt, [preset if end]."""
     return _compose([("negative_prompt", negative_prompt)], preset, "negative_preset")
+
+
+# --- Warnings ----------------------------------------------------------------
+
+_FIRST_WORD = re.compile(r"[^\s(),:]+")
+
+
+def find_unbalanced_parens(text: str) -> str | None:
+    """Describe the first unbalanced, unescaped parenthesis in ``text``, or return ``None``.
+
+    Mirrors ComfyUI's weight parser (``comfy/sd1_clip.py`` ``escape_important`` and
+    ``parse_parentheses``): a backslash directly before ``(`` or ``)`` escapes it. A stray
+    ``)`` makes every later weight in the prompt silently ignored; an unclosed ``(`` turns
+    the rest of the prompt into literal text.
+    """
+    open_positions: list[int] = []
+    i = 0
+    while i < len(text):
+        char = text[i]
+        if char == "\\" and i + 1 < len(text) and text[i + 1] in "()":
+            i += 2
+            continue
+        if char == "(":
+            open_positions.append(i)
+        elif char == ")":
+            if not open_positions:
+                return f"stray ')' at position {i}"
+            open_positions.pop()
+        i += 1
+    if open_positions:
+        return f"unclosed '(' at position {open_positions[0]}"
+    return None
+
+
+def spill_report(
+    parts: Sequence[tuple[str, str]],
+    count_chunks: Callable[[str], int],
+) -> list[str]:
+    """Return the fields whose text starts after the first 75-token chunk.
+
+    ``parts`` are a ``ComposedPrompt.parts`` tuple. ``count_chunks(text)`` returns how many
+    77-token chunks the tokenizer makes for ``text`` (the node passes the CLIP-G chunk
+    count). A part starts after chunk 1 when the text before it plus its first word no
+    longer fits in one chunk. ComfyUI moves a whole short word to the next chunk rather
+    than splitting it, so probing with the first word matches where the part really lands.
+    Call it only when the full text has more than one chunk.
+    """
+    spilled: list[str] = []
+    for index in range(1, len(parts)):
+        field, text = parts[index]
+        match = _FIRST_WORD.search(text)
+        first_word = match.group(0) if match else text
+        prefix = PART_SEPARATOR.join(part_text for _, part_text in parts[:index])
+        if count_chunks(prefix + PART_SEPARATOR + first_word) > 1:
+            spilled.append(field)
+    return spilled
