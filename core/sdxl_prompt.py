@@ -10,6 +10,14 @@ import re
 from dataclasses import dataclass
 from typing import Callable, Literal, Mapping, Sequence
 
+from .sdxl_ksampler import (
+    DEFAULT_HEIGHT,
+    DEFAULT_WIDTH,
+    MAX_RESOLUTION,
+    MIN_RESOLUTION,
+    _require_int,
+)
+
 PresetPosition = Literal["start", "end"]
 
 
@@ -211,3 +219,65 @@ def spill_report(
         if count_chunks(prefix + PART_SEPARATOR + first_word) > 1:
             spilled.append(field)
     return spilled
+
+
+# --- Size conditioning -------------------------------------------------------
+
+SIZE_AUTO = "Auto (match latent)"
+"""Write no size keys; ComfyUI fills them from the sampled latent (``model_base.py``)."""
+
+SIZE_CUSTOM = "Custom"
+"""Write all six SDXL size keys to both branches."""
+
+SIZE_OPTIONS: tuple[str, ...] = (SIZE_AUTO, SIZE_CUSTOM)
+
+CUSTOM_SIZE_FIELDS: tuple[tuple[str, str, int, int, int], ...] = (
+    # (input id, ComfyUI cond key, default, min, max) in CLIPTextEncodeSDXL order.
+    ("original_width", "width", DEFAULT_WIDTH, MIN_RESOLUTION, MAX_RESOLUTION),
+    ("original_height", "height", DEFAULT_HEIGHT, MIN_RESOLUTION, MAX_RESOLUTION),
+    ("crop_left", "crop_w", 0, 0, MAX_RESOLUTION),
+    ("crop_top", "crop_h", 0, 0, MAX_RESOLUTION),
+    ("target_width", "target_width", DEFAULT_WIDTH, MIN_RESOLUTION, MAX_RESOLUTION),
+    ("target_height", "target_height", DEFAULT_HEIGHT, MIN_RESOLUTION, MAX_RESOLUTION),
+)
+"""Custom sub-inputs and the SDXL conditioning keys they write."""
+
+
+def build_size_cond(size_conditioning: Mapping[str, object] | str) -> dict[str, int]:
+    """Return the size keys to add to both conditioning branches. Always a new dict.
+
+    Accepts the ``size_conditioning`` DynamicCombo payload (``{"size_conditioning": key,
+    ...nested values}``) or a plain option string. Auto returns ``{}``; Custom returns
+    ``width``, ``height``, ``crop_w``, ``crop_h``, ``target_width`` and ``target_height``.
+    """
+    if isinstance(size_conditioning, str):
+        key: object = size_conditioning
+        payload: Mapping[str, object] = {}
+    elif isinstance(size_conditioning, Mapping):
+        key = size_conditioning.get("size_conditioning")
+        payload = size_conditioning
+    else:
+        raise ValueError(
+            "size_conditioning: expected an option name or option payload, "
+            f"got {type(size_conditioning).__name__}."
+        )
+
+    if key == SIZE_AUTO:
+        return {}
+    if key != SIZE_CUSTOM:
+        raise ValueError(
+            f"size_conditioning: unknown option {key!r}. Pick one of: {', '.join(SIZE_OPTIONS)}."
+        )
+
+    values = {
+        input_id: _require_int(
+            payload.get(input_id, default), input_id, min_value=low, max_value=high
+        )
+        for input_id, _, default, low, high in CUSTOM_SIZE_FIELDS
+    }
+    for crop_id, size_id in (("crop_left", "original_width"), ("crop_top", "original_height")):
+        if values[crop_id] >= values[size_id]:
+            raise ValueError(
+                f"{crop_id} ({values[crop_id]}) must be smaller than {size_id} ({values[size_id]})."
+            )
+    return {cond_key: values[input_id] for input_id, cond_key, *_ in CUSTOM_SIZE_FIELDS}
