@@ -33,7 +33,10 @@ _CUSTOM_SIZE_TOOLTIPS = {
         "Width SDXL should believe the source image had. Higher than the target nudges "
         "toward high-resolution detail."
     ),
-    "original_height": "Height SDXL should believe the source image had.",
+    "original_height": (
+        "Height SDXL should believe the source image had. Higher than the target nudges "
+        "toward high-resolution detail."
+    ),
     "crop_left": "Crop offset from the left. Keep 0 for centered, uncropped-looking subjects.",
     "crop_top": "Crop offset from the top. Keep 0 to avoid heads cut off at the top edge.",
     "target_width": "Width of the image being generated. Set it to your latent width, or use Auto instead.",
@@ -137,6 +140,10 @@ class GDHSDXLPrompt(io.ComfyNode):
                 "negative prompt",
                 "prompt presets",
                 "quality tags",
+                "pony",
+                "illustrious",
+                "score tags",
+                "sdxl size conditioning",
                 "sdxl conditioning",
             ],
             inputs=[
@@ -156,7 +163,8 @@ class GDHSDXLPrompt(io.ComfyNode):
                     tooltip=(
                         "Main positive prompt for this pass. Put the most important words first: "
                         "SDXL takes its overall look from roughly the first 75 tokens. Supports "
-                        "(word:1.2) weights and {a|b} choices."
+                        "(word:1.2) weights and {a|b} choices ({a|b} works in typed text only; "
+                        "text wired in from another node is used as-is)."
                     ),
                 ),
                 io.String.Input(
@@ -184,9 +192,10 @@ class GDHSDXLPrompt(io.ComfyNode):
                     options=list(QUALITY_PRESETS),
                     default=DEFAULT_QUALITY_PRESET,
                     tooltip=(
-                        "Adds quality tags to the positive. Choose None for SDXL base and most "
-                        "photo models, Pony or Illustrious for those model families (their tags "
-                        "are placed at the start, where those models expect them)."
+                        "Adds quality tags to the positive. None (default) adds nothing and suits "
+                        "SDXL base and most finetunes. Photo adds a few crispness tags at the end "
+                        "for photographic models. Pony or Illustrious add those families' quality "
+                        "tags at the start, where those models expect them."
                     ),
                 ),
                 io.String.Input(
@@ -206,7 +215,8 @@ class GDHSDXLPrompt(io.ComfyNode):
                     default=DEFAULT_NEGATIVE_PRESET,
                     tooltip=(
                         "Adds a ready-made negative. Standard suits most SDXL models; Photo also "
-                        "pushes away from drawn and CGI looks; None uses only your text."
+                        "pushes away from drawn and CGI looks; Pony or Illustrious: match your "
+                        "quality_preset family; None uses only your text."
                     ),
                 ),
                 io.DynamicCombo.Input(
@@ -231,9 +241,11 @@ class GDHSDXLPrompt(io.ComfyNode):
                     label_off="encode empty",
                     advanced=True,
                     tooltip=(
-                        "Only matters when the final negative text is empty. Off: encode empty "
-                        "text (ComfyUI's usual behavior). On: send all-zero negative conditioning "
-                        "(what the diffusers SDXL pipeline does when no negative is given)."
+                        "Only matters when the negative is empty, which needs negative_preset None "
+                        "and an empty negative_prompt (with the default Standard preset this does "
+                        "nothing). Off: encode empty text (ComfyUI's usual behavior). On: send "
+                        "all-zero negative conditioning (what the diffusers SDXL pipeline does when "
+                        "no negative is given)."
                     ),
                 ),
             ],
