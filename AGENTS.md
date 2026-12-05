@@ -6,9 +6,9 @@ This file is the canonical instruction set for both Antigravity and Claude Code 
 
 - **Workspace root:** `Z:\z-dev\tools\gdh-nodes`
 - **ComfyUI Python `.venv`:** `C:\Users\chris\Documents\ComfyUI\.venv\Scripts\python.exe`
-- **ComfyUI core source:** `C:\Users\chris\AppData\Local\Programs\ComfyUI\resources\ComfyUI`
+- **ComfyUI core source:** `C:\Users\chris\ComfyUI-Installs\ComfyUI\ComfyUI`
 - **ComfyUI custom_nodes link:** `C:\Users\chris\Documents\ComfyUI\custom_nodes\gdh-nodes` (NTFS junction to workspace root)
-- **Official V3 node reference:** `C:\Users\chris\AppData\Local\Programs\ComfyUI\resources\ComfyUI\custom_nodes\example_node.py.example`
+- **Official V3 node reference:** `C:\Users\chris\ComfyUI-Installs\ComfyUI\ComfyUI\custom_nodes\example_node.py.example`
 
 ## Architecture & V3 Rules
 

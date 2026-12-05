@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"C:\\Users\\chris\\Documents\\ComfyUI\\.venv\\Scripts\\python.exe\" .agents\\skills\\comfy-node-craft\\scripts\\node_craft.py lint --root . --hook-claude",
+            "command": "\"C:/Users/chris/Documents/ComfyUI/.venv/Scripts/python.exe\" .agents/skills/comfy-node-craft/scripts/node_craft.py lint --root . --hook-claude",
             "timeout": 15
           }
         ]
