@@ -40,6 +40,17 @@ SDXL positive and negative conditioning in one node, replacing two `CLIP Text En
 
 See [docs/sdxl-prompt.md](docs/sdxl-prompt.md) for inputs, presets, size modes and the three-pass restyle recipe.
 
+### GDH Image Loader (`GDH_ImageLoader`, `GDH/Loaders`)
+
+Entry node for a photo, replacing `LoadImage` + `ImageScaleToTotalPixels` + `GetImageSize` + a filename split:
+
+- **Mask that always fits:** transparent or MaskEditor-painted area becomes a `MASK` at the image's own size. Core `LoadImage` returns a 64×64 empty mask when nothing is painted.
+- **Upright and safe:** EXIF rotation applied, first frame only, odd formats handled, and paths outside ComfyUI's folders are refused.
+- **Optional SDXL resize:** about 1 MP with sides in multiples of 64, while `original_image` keeps the full-size photo for paste-back.
+- **Handy outputs:** `width`, `height` and `filename` (no extension) for size-aware nodes and Save Image prefixes.
+
+See [docs/image-loader.md](docs/image-loader.md) for inputs, outputs and behavior.
+
 ### GDH Mask Prep (`GDH_MaskPrep`, `GDH/Masking`)
 
 Clean, refine, protect and inspect a mask in one node, replacing `GrowMask` + `FeatherMask` + `InvertMask` + `MaskComposite` chains:
