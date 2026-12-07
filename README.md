@@ -67,17 +67,21 @@ gdh-nodes/
 ├── core/                # Pure Python/PyTorch logic (unit-testable without a server)
 ├── nodes/               # Thin ComfyUI V3 node wrappers (io.ComfyNode)
 ├── web/                 # Frontend JS extensions (Legacy Canvas & Nodes 2.0)
-├── docs/                # User-facing node documentation
+├── docs/                # User-facing node documentation + roadmap
 ├── tests/               # Fast unittest & Node.js UI tests
-├── workflows/           # Saved ComfyUI .json workflows
+├── workflows/           # Example ComfyUI .json workflows (e.g. sdxl-prompt-basic.json)
 ├── scripts/             # Junction setup and test runner helpers
+├── .agents/skills/      # comfy-node-craft skill (design/build/review playbooks, lint + manifest checker)
+├── node-manifest.json   # Locked node IDs, input IDs/order and outputs (protects saved workflows)
+├── PACK.md              # Durable pack brief: purpose, conventions, shipped nodes
+├── CHANGELOG.md         # What shipped in each stage
 ├── pyproject.toml       # Pack metadata & Comfy Registry configuration
 └── LICENSE              # MIT License
 ```
 
 ## Development & Testing
 
-Run the fast Python + Node.js test suite via ComfyUI's Python environment:
+Run the fast suite via ComfyUI's Python environment. It runs every `tests/test_*.py` unit test (including the Node.js UI tests, skipped if Node.js is missing), then the `comfy-node-craft` V3 schema lint and the `node-manifest.json` compatibility check:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\test.ps1
@@ -96,6 +100,10 @@ Run the frontend UI behavioural tests directly with Node.js:
 ```bash
 node tests/frontend/sdxl_loader_ui.test.mjs
 ```
+
+## Roadmap
+
+Stages 01–04 have shipped. Next up is Stage 05, `GDH_MaskPrep`, the first masking node of the SDXL photo restyle pipeline. See [docs/sdxl-restyle-roadmap.md](docs/sdxl-restyle-roadmap.md) for the full plan and [CHANGELOG.md](CHANGELOG.md) for what shipped when.
 
 ## License
 

@@ -39,6 +39,22 @@ flowchart TD
 
 - **[`GDH_SDXLLoader`](sdxl-loader.md)** (`GDH/Loaders`) remains the single entry point supplying `MODEL`, `CLIP`, and `VAE` (with up to 5 LoRAs, CLIP skip, and baked-in VAE fallback) to every stage below.
 - **[`GDH_SDXLKSampler`](sdxl-ksampler.md)** (`GDH/Sampling`) stays completely untouched and backwards-compatible (`node-manifest.json` locked), continuing to serve standard txt2img, img2img, and Pass 1 -> Pass 2 refiner workflows.
+- **[`GDH_SDXLPrompt`](sdxl-prompt.md)** (`GDH/Conditioning`) — shipped in Stage 04 — supplies positive and negative `CONDITIONING` for every pass, with size conditioning that follows the sampled latent and shared scene/style parts across passes.
+
+---
+
+## Status at a glance
+
+| Stage | Node(s) | Status |
+|---|---|---|
+| 01 | `GDH_SDXLLoader` | Shipped ([PR #1](https://github.com/gibsondevhouse/gdh-nodes/pull/1)) |
+| 02 | `GDH_SDXLLoader` UI polish (strength lock, slot swap) | Shipped ([PR #2](https://github.com/gibsondevhouse/gdh-nodes/pull/2)) |
+| 03 | Scrubbable strengths + `GDH_SDXLKSampler` | Shipped ([PR #3](https://github.com/gibsondevhouse/gdh-nodes/pull/3)) |
+| 04 | `GDH_SDXLPrompt` | Shipped ([PR #4](https://github.com/gibsondevhouse/gdh-nodes/pull/4)) |
+| 05 | `GDH_MaskPrep` | In design |
+| 06–15 | See below | Planned |
+
+Stages 01–03 predate this roadmap; Stage 04 is the first Level 1 stage. Last updated 2026-12-07.
 
 ---
 
@@ -48,10 +64,10 @@ flowchart TD
 
 ### Stages in Level 1
 
-1. **Stage 04 — `GDH_SDXLPrompt`** (`GDH/Conditioning`) — **Complete on `stage/04-sdxl-prompt` (ready for PR into `master`)** · docs: [sdxl-prompt.md](sdxl-prompt.md) · workflow: [sdxl-prompt-basic.json](../workflows/sdxl-prompt-basic.json) ([GDH-5](https://linear.app/gdh-nodes/issue/GDH-5/stage-04-gdh-sdxlprompt-unified-sdxl-prompt-and-negative-conditioning))
+1. **Stage 04 — `GDH_SDXLPrompt`** (`GDH/Conditioning`) — **Shipped — merged to `master` in [PR #4](https://github.com/gibsondevhouse/gdh-nodes/pull/4) (2026-12-05)** · docs: [sdxl-prompt.md](sdxl-prompt.md) · workflow: [sdxl-prompt-basic.json](../workflows/sdxl-prompt-basic.json) ([GDH-5](https://linear.app/gdh-nodes/issue/GDH-5/stage-04-gdh-sdxlprompt-unified-sdxl-prompt-and-negative-conditioning))
    - **Replaces:** Dual `CLIPTextEncodeSDXL` nodes + repetitive negative-prompt boilerplate.
    - **Role:** Clean bridge between `GDH_SDXLLoader` (`CLIP`) and SDXL samplers, with positive/negative text boxes, optional negative/quality presets, optional scene/style suffix appending, and automatic SDXL target-size conditioning.
-2. **Stage 05 — `GDH_MaskPrep`** (`GDH/Masking`) ([GDH-6](https://linear.app/gdh-nodes/issue/GDH-6/stage-05-gdh-maskprep-reusable-mask-grow-feather-subtract-and-preview))
+2. **Stage 05 — `GDH_MaskPrep`** (`GDH/Masking`) — **In design** (doc contract and stage plan drafted; build not started) ([GDH-6](https://linear.app/gdh-nodes/issue/GDH-6/stage-05-gdh-maskprep-reusable-mask-grow-feather-subtract-and-preview))
    - **Replaces:** `GrowMask` + `FeatherMask` + `InvertMask` + `MaskComposite` chains.
    - **Role:** Small, reusable mask-refinement node providing `grow_shrink`, `feather`, `invert`, an optional `subtract_mask` (e.g., hard-subtracting faces, hair, and hands from a clothes mask), and a tinted overlay `preview` image.
 3. **Stage 06 — `GDH_SubjectSegmenter`** (`GDH/Masking`) ([GDH-7](https://linear.app/gdh-nodes/issue/GDH-7/stage-06-gdh-subjectsegmenter-multi-person-parsing-and-hair-aware))
