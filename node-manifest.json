@@ -381,6 +381,131 @@
         }
       ]
     },
+    "GDH_MaskPrep": {
+      "category": "GDH/Masking",
+      "is_dev_only": false,
+      "is_deprecated": false,
+      "inputs": [
+        {
+          "id": "mask",
+          "type": "MASK",
+          "optional": false
+        },
+        {
+          "id": "protect_mask",
+          "type": "MASK",
+          "optional": true
+        },
+        {
+          "id": "image",
+          "type": "IMAGE",
+          "optional": true
+        },
+        {
+          "id": "grow_shrink",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "feather",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "invert",
+          "type": "BOOLEAN",
+          "optional": false
+        },
+        {
+          "id": "feather_mode",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "protect_halo",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "fill_holes_max_area",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "remove_specks",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "solidify",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "preview_opacity",
+          "type": "FLOAT",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "display_name": "mask",
+          "type": "MASK"
+        },
+        {
+          "display_name": "preview",
+          "type": "IMAGE"
+        }
+      ]
+    },
+    "GDH_ImageLoader": {
+      "category": "GDH/Loaders",
+      "is_dev_only": false,
+      "is_deprecated": false,
+      "inputs": [
+        {
+          "id": "image",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "resize",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "multiple_of",
+          "type": "COMBO",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "display_name": "image",
+          "type": "IMAGE"
+        },
+        {
+          "display_name": "mask",
+          "type": "MASK"
+        },
+        {
+          "display_name": "width",
+          "type": "INT"
+        },
+        {
+          "display_name": "height",
+          "type": "INT"
+        },
+        {
+          "display_name": "filename",
+          "type": "STRING"
+        },
+        {
+          "display_name": "original_image",
+          "type": "IMAGE"
+        }
+      ]
+    },
     "GDH_SubjectSegmenter": {
       "category": "GDH/Masking",
       "is_dev_only": false,

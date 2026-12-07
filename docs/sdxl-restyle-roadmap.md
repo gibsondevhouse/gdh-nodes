@@ -48,13 +48,14 @@ flowchart TD
 
 ### Stages in Level 1
 
-1. **Stage 04 — `GDH_SDXLPrompt`** (`GDH/Conditioning`) — **Complete on `stage/04-sdxl-prompt` (ready for PR into `master`)** · docs: [sdxl-prompt.md](sdxl-prompt.md) · workflow: [sdxl-prompt-basic.json](../workflows/sdxl-prompt-basic.json) ([GDH-5](https://linear.app/gdh-nodes/issue/GDH-5/stage-04-gdh-sdxlprompt-unified-sdxl-prompt-and-negative-conditioning))
+1. **Stage 04 — `GDH_SDXLPrompt`** (`GDH/Conditioning`) — **Shipped on `master` (PR #4)** · docs: [sdxl-prompt.md](sdxl-prompt.md) · workflow: [sdxl-prompt-basic.json](../workflows/sdxl-prompt-basic.json) ([GDH-5](https://linear.app/gdh-nodes/issue/GDH-5/stage-04-gdh-sdxlprompt-unified-sdxl-prompt-and-negative-conditioning))
    - **Replaces:** Dual `CLIPTextEncodeSDXL` nodes + repetitive negative-prompt boilerplate.
    - **Role:** Clean bridge between `GDH_SDXLLoader` (`CLIP`) and SDXL samplers, with positive/negative text boxes, optional negative/quality presets, optional scene/style suffix appending, and automatic SDXL target-size conditioning.
-2. **Stage 05 — `GDH_MaskPrep`** (`GDH/Masking`) ([GDH-6](https://linear.app/gdh-nodes/issue/GDH-6/stage-05-gdh-maskprep-reusable-mask-grow-feather-subtract-and-preview))
+2. **Stage 05 — `GDH_MaskPrep`** (`GDH/Masking`) — **Shipped on `master`** · docs: [mask-prep.md](mask-prep.md) · workflow: [mask-prep-basic.json](../workflows/mask-prep-basic.json) ([GDH-6](https://linear.app/gdh-nodes/issue/GDH-6/stage-05-gdh-maskprep-reusable-mask-grow-feather-subtract-and-preview))
    - **Replaces:** `GrowMask` + `FeatherMask` + `InvertMask` + `MaskComposite` chains.
-   - **Role:** Small, reusable mask-refinement node providing `grow_shrink`, `feather`, `invert`, an optional `subtract_mask` (e.g., hard-subtracting faces, hair, and hands from a clothes mask), and a tinted overlay `preview` image.
-3. **Stage 06 — `GDH_SubjectSegmenter`** (`GDH/Masking`) ([GDH-7](https://linear.app/gdh-nodes/issue/GDH-7/stage-06-gdh-subjectsegmenter-multi-person-parsing-and-hair-aware))
+   - **Role:** Complete mask-refinement node: `grow_shrink`, outward/centered/inward `feather`, `invert`, speck removal, `solidify`, small-hole fill, an optional `protect_mask` with halo (e.g., protecting faces, hair, and hands in a clothes mask), and a tinted overlay `preview` image. Owns mask shape; design: [mask-prep.md](mask-prep.md).
+   - **Stage 05b — `GDH_ImageLoader`** (`GDH/Loaders`) — **Shipped on `master`** · docs: [image-loader.md](image-loader.md) · workflow: [image-loader-basic.json](../workflows/image-loader-basic.json) ([GDH-57](https://linear.app/gdh-nodes/issue/GDH-57)). Entry node that makes Mask Prep testable end to end.
+3. **Stage 06 — `GDH_SubjectSegmenter`** (`GDH/Masking`) — **Level 1 shipped (checkbox auto-masking, SegFormer parsing models); better models tracked in [GDH-59](https://linear.app/gdh-nodes/issue/GDH-59/subject-segmenter-find-better-segmentation-models)** · docs: [subject-segmenter.md](subject-segmenter.md) ([GDH-7](https://linear.app/gdh-nodes/issue/GDH-7/stage-06-gdh-subjectsegmenter-multi-person-parsing-and-hair-aware))
    - **Replaces:** RMBG/BiRefNet + SegFormer human-parsing + multi-node mask math (6-8 nodes -> 1).
    - **Role:** Runs human parsing + hair-aware matting **once** on the original photo (supports 1 person or multiple people) and outputs:
      - `person_mask` (all detected people, hair-aware edges)
@@ -65,7 +66,7 @@ flowchart TD
    - **Forward compatibility:** Exposes a V3 `DynamicCombo` for the segmentation backend so Level 2/future matting upgrades never break saved Level 1 workflows.
 4. **Stage 07 — `GDH_InpaintCrop` + `GDH_InpaintStitch`** (`GDH/Inpaint`) ([GDH-8](https://linear.app/gdh-nodes/issue/GDH-8/stage-07-gdh-inpaintcrop-and-gdh-inpaintstitch-full-canvas-and-crop))
    - **Replaces:** `InpaintCropAndStitch` / manual `ImageCrop` + `ImageCompositeMasked` chains.
-   - **Role:** Composable crop-to-mask and feathered stitch-back pair:
+   - **Role:** Composable crop-to-mask and stitch-back pair. Owns context padding and stitching only; mask shape (grow, feather) stays in `GDH_MaskPrep`, so Stage 07 gets no grow or blend knobs:
      - **`Full Canvas` mode** for Step 1 (Background Swap) where the entire scene must regenerate around all people.
      - **`Crop & Stitch` mode** for Step 2 (Clothes Swap), cropping tightly around `clothes_mask` with configurable context padding so SDXL generates crisp fabric texture at full resolution before seamlessly stitching back into the scene.
 5. **Stage 08 — `GDH_SDXLInpaintSampler`** (`GDH/Sampling`) ([GDH-9](https://linear.app/gdh-nodes/issue/GDH-9/stage-08-gdh-sdxlinpaintsampler-sdxl-masked-and-img2img-denoise))
