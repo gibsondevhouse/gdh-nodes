@@ -5,7 +5,7 @@
 Loads one photo from ComfyUI's `input` folder and hands the rest of the pack a clean starting point: rotated upright, an RGB image, a mask that always matches the image size, the width and height, the filename, and an optional SDXL-sized copy with the original kept for paste-back.
 
 > [!NOTE]
-> Status: **approved 2026-12-07, built; live ComfyUI verification pending** ([GDH-57](https://linear.app/gdh-nodes/issue/GDH-57)). Nothing is built yet. Input and output IDs and order below become permanent once `node-manifest.json` locks.
+> Status: **approved 2026-12-07, built; live ComfyUI verification pending** ([GDH-57](https://linear.app/gdh-nodes/issue/GDH-57)). Input and output IDs and order below become permanent once `node-manifest.json` locks.
 
 ## Why this node exists (and what core already does)
 
@@ -94,4 +94,5 @@ Fixtures are generated inside the tests (no binary files committed) and cover: E
 
 ## Example workflows
 
-- `workflows/gdh-all-nodes-test.json`: `LoadImage` replaced by `GDH Image Loader` (`image`, `mask`, `original_image`, and `filename` wired through).
+- [`workflows/image-loader-basic.json`](../workflows/image-loader-basic.json): Image Loader (SDXL resize on) into Mask Prep, with the preview shown. Open the loader in MaskEditor, paint, and queue.
+- [`workflows/gdh-all-nodes-test.json`](../workflows/gdh-all-nodes-test.json): the full pack; `LoadImage` is replaced by `GDH Image Loader` with resize on, and `filename` goes to a preview box.
