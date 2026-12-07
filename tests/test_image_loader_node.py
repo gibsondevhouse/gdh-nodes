@@ -157,10 +157,17 @@ class TestImageLoaderExecute(unittest.TestCase):
     def test_path_traversal_is_rejected(self):
         outside_file = Path(self.outside.name) / "evil.png"
         Image.new("RGB", (8, 8)).save(outside_file)
-        with mock.patch.object(folder_paths, "get_annotated_filepath", lambda name, default_dir=None: str(outside_file)):
+        # Make ComfyUI's resolver find a real file outside the allowed folders, so the
+        # containment check (not "file not found") is what has to stop it.
+        with mock.patch.object(
+            folder_paths, "get_annotated_filepath", lambda name, default_dir=None: str(outside_file)
+        ), mock.patch.object(folder_paths, "exists_annotated_filepath", lambda name: True):
             with self.assertRaises(ValueError) as ctx:
                 GDHImageLoader.execute(image="../evil.png")
         self.assertIn("outside", str(ctx.exception))
+        # And when the resolver does not find it, the name is refused as missing.
+        with self.assertRaises(ValueError):
+            GDHImageLoader.execute(image="../evil.png")
 
     def test_fingerprint_follows_file_content(self):
         name = self._save("a.png", color=(1, 1, 1))
