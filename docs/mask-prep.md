@@ -115,3 +115,8 @@ Sizes below are for a roughly 1024px image.
 
 - **Bypass / mute:** input `mask` aligns with output `mask`, and input `image` aligns with output `preview`, so bypassing the node passes both through.
 - **Headless / API:** `GDH_MaskPrep` is pure Python/PyTorch with no JavaScript. `protect_mask` and `image` are optional.
+
+## Example workflows
+
+- [`workflows/mask-prep-basic.json`](../workflows/mask-prep-basic.json): `LoadImage` into Mask Prep with the mask and preview shown.
+- [`workflows/gdh-all-nodes-test.json`](../workflows/gdh-all-nodes-test.json): the full pack in one inpaint chain: `GDH SDXL Loader`, `GDH SDXL Prompt`, `GDH Mask Prep`, core `InpaintModelConditioning`, `GDH SDXL KSampler`, then decode and save. Load a photo with a mask (paint one in MaskEditor) before queueing.
