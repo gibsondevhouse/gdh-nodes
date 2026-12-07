@@ -6,19 +6,17 @@ No version has been tagged yet; `pyproject.toml` reads `0.1.0`.
 
 ## Unreleased
 
-### Stage 06 — `GDH_SubjectSegmenter` ([PR #8](https://github.com/gibsondevhouse/gdh-nodes/pull/8), open)
+### Stage 06 — `GDH_SubjectSegmenter` ([PR #8](https://github.com/gibsondevhouse/gdh-nodes/pull/8), 2026-12-07)
 
-- Checkbox auto-masking with swappable SegFormer parsing models. Built but not yet run: run `scripts\test.ps1` and load a real model before merging.
+- **Added** `GDH_SubjectSegmenter` (`GDH/Masking`): checkbox auto-masking (person, background, clothes, face, hair, skin, eyes plus a color-coded preview) with swappable SegFormer parsing models loaded from `models/gdh_segmentation`. Docs: [docs/subject-segmenter.md](docs/subject-segmenter.md). Better models are tracked in GDH-59.
 
 ### Stage 05b — `GDH_ImageLoader` ([PR #7](https://github.com/gibsondevhouse/gdh-nodes/pull/7), 2026-12-07)
 
 - **Added** `GDH_ImageLoader` (`GDH/Loaders`): EXIF rotate, size-matched mask from alpha or MaskEditor, width/height/filename outputs, and optional SDXL resize with the original kept. Docs: [docs/image-loader.md](docs/image-loader.md); example workflow `workflows/image-loader-basic.json`.
-- Live ComfyUI check still pending.
 
 ### Stage 05 — `GDH_MaskPrep` ([PR #6](https://github.com/gibsondevhouse/gdh-nodes/pull/6), 2026-12-07)
 
 - **Added** `GDH_MaskPrep` (`GDH/Masking`): cleanup, grow/shrink, outward/centered/inward feather, invert, hole fill, protected area with halo, and a tinted preview. Docs: [docs/mask-prep.md](docs/mask-prep.md); workflows `mask-prep-basic.json` and `gdh-all-nodes-test.json`.
-- Live ComfyUI check still pending.
 
 ### Stage 04 — `GDH_SDXLPrompt` ([PR #4](https://github.com/gibsondevhouse/gdh-nodes/pull/4), 2026-12-05)
 
