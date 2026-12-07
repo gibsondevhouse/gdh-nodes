@@ -5,7 +5,7 @@
 Loads one photo from ComfyUI's `input` folder and hands the rest of the pack a clean starting point: rotated upright, an RGB image, a mask that always matches the image size, the width and height, the filename, and an optional SDXL-sized copy with the original kept for paste-back.
 
 > [!NOTE]
-> Status: **design, awaiting approval** ([GDH-57](https://linear.app/gdh-nodes/issue/GDH-57)). Nothing is built yet. Input and output IDs and order below become permanent once `node-manifest.json` locks.
+> Status: **approved 2026-12-07, built; live ComfyUI verification pending** ([GDH-57](https://linear.app/gdh-nodes/issue/GDH-57)). Nothing is built yet. Input and output IDs and order below become permanent once `node-manifest.json` locks.
 
 ## Why this node exists (and what core already does)
 
@@ -51,7 +51,7 @@ Because the node has no `IMAGE` input, bypass has nothing to pass through; bypas
 
 ## Behavior
 
-1. **Open safely.** Resolve the name with ComfyUI's annotated-path helper, then require the real path to be inside the `input` folder (rejects `..` and absolute paths sent through the API). Pillow's decompression-bomb limit stays on.
+1. **Open safely.** Resolve the name with ComfyUI's annotated-path helper, then require the real path to be inside ComfyUI's `input`, `temp` or `output` folder (rejects `..` and absolute paths sent through the API). Pillow's decompression-bomb limit stays on.
 2. **First frame only.** Animated GIF/WebP and phone "multi-picture" JPEGs (MPO) can contain extra frames at other sizes. Only frame 0 is used.
 3. **Rotate upright first** with EXIF orientation, **before** the alpha is split off, so image and mask rotate together.
 4. **Split colour and alpha.** 8-bit and 16-bit (`I;16`) grayscale, palette with transparency, `LA`, `RGBA`, `CMYK` and `1` modes all end as straight (non-premultiplied) RGB plus an `L` alpha. CMYK is converted without an ICC profile (colour management is a later item).
@@ -88,7 +88,7 @@ Fixtures are generated inside the tests (no binary files committed) and cover: E
 ## Build phases
 
 1. `core/image_loader.py` + tests (open, rotate, split, mask, resize).
-2. `nodes/loader_nodes.py` node + schema tests + manifest lock.
+2. `nodes/image_nodes.py` node + schema tests + manifest lock.
 3. Docs, README/PACK/roadmap entries, `workflows/image-loader-mask-prep.json`, and `workflows/gdh-all-nodes-test.json` switched to this node.
 4. Review (`comfy-node-craft review` + cold reader), then live verification.
 
