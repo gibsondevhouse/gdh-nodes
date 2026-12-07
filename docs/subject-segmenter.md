@@ -1,9 +1,9 @@
-# GDH Subject Segmenter (design draft)
+# GDH Subject Segmenter
 
 `GDH_SubjectSegmenter` — category `GDH/Masking`
 
 > [!NOTE]
-> Status: **design draft, no code written.** Tracked by [GDH-7](https://linear.app/gdh-nodes/issue/GDH-7/stage-06-gdh-subjectsegmenter-multi-person-parsing-and-hair-aware). The output contract below also settles [GDH-25](https://linear.app/gdh-nodes/issue/GDH-25/maskprep-sketch-stage-06-output-contract-soft-vs-hard-per-person-masks). Nothing here is permanent until Gibson approves the build and `node-manifest.json` locks it.
+> Status: **Level 1 implemented (core, node, unit tests). Live ComfyUI verification pending.** Tracked by [GDH-7](https://linear.app/gdh-nodes/issue/GDH-7/stage-06-gdh-subjectsegmenter-multi-person-parsing-and-hair-aware). The output contract below also settles [GDH-25](https://linear.app/gdh-nodes/issue/GDH-25/maskprep-sketch-stage-06-output-contract-soft-vs-hard-per-person-masks). Input IDs, types, defaults and order below are permanent once `node-manifest.json` locks.
 
 ## The job
 
@@ -32,97 +32,63 @@ The Segmenter **finds regions**. `GDH_MaskPrep` owns **mask shape** (grow, feath
 
 **Licenses, plainly:** the pack does not ship any weights, the creator downloads them. NVIDIA's SegFormer license and the CelebAMask-HQ model are not commercial-friendly. If you only make personal or portfolio work this is fine. If you sell client work or the pack, tell me and we weight the MIT / SAM-licensed backends higher.
 
-## Recommended design
+## What you get
 
-### Backends (a `DynamicCombo`, so new models never break saved graphs)
+Tick the masks you want. Every mask has its own fixed output, so wiring never changes when you tick or untick. An unticked mask comes out as an all-black mask of the right size. `selected` merges everything you ticked. `preview` shows ticked masks in color and greys out the rest.
 
-- **`Human parsing + matte` (default, Level 1).** `person` and `background` from BiRefNet-portrait (soft, hair-aware). `clothes`, `face`, `hair`, `skin`, `hands` from the fashn parser. Clothes = top + dress + skirt + pants + belt + scarf, minus face, hair, hands, glasses.
-- **`SAM 3 (prompted)` (Level 2).** Uses core's SAM 3 nodes for multi-person `person`; best fallback for crowds.
-- **`+ Eyes (face crops)` (Level 2 add-on).** Detect faces, crop, run the face-parsing model, paste eye masks back. Non-commercial license, so it is opt-in.
+Masks appear after the first run. After that, ticking a box re-runs the node but the model result is held in a small in-memory cache (keyed by the image content, model and analysis size), so it is nearly instant. Showing masks the moment a photo loads needs a custom server route and is a later extra.
 
-Each backend declares which outputs it can fill. An output a backend cannot produce returns an **empty mask and logs one clear warning** (never a silent fake).
+## Install a model (one time)
 
-### Honest conflict with your vision
+The pack ships no weights and installs no packages. It uses `transformers`, which ComfyUI already depends on.
 
-You asked for eyes from day one. No model that handles whole multi-person photos has an eyes class. The only reliable route is face crops plus the non-commercial face-parsing model, which is a second pass and a second download. So I recommend: the `eyes` output **exists from day one** (so the slot order is permanent) but is filled in Level 2. Level 1 ships person, background, clothes, face, hair, skin, hands. If eyes are the priority, say so and I move that pass into Level 1 and accept the extra size.
+1. Download a SegFormer human-parsing model folder from Hugging Face, for example `mattmdjaga/segformer_b2_clothes` (clothes, hair, face, arms, legs) or `fashn-ai/fashn-human-parser` (adds hands, skin parts) if it loads as a SegFormer model.
+2. Put the folder (it must contain `config.json` and the `.safetensors` file) in `ComfyUI/models/gdh_segmentation/<model name>/`. The node creates `gdh_segmentation` the first time ComfyUI starts.
+3. Restart ComfyUI and pick the folder in `parsing_model`.
 
-## Output contract (settles GDH-25)
+**The model decides which masks exist.** Roles are matched from the model's own class names, so you can swap models without code changes:
 
-All masks are `MASK` `[B, H, W]`, `float32`, `0.0..1.0`, same size as the input image, batch `B` preserved.
+| Mask | Built from class names like |
+| --- | --- |
+| `person` | everything except `background` (soft) |
+| `clothes` | top, dress, skirt, pants, belt, scarf, upper-clothes, cloth |
+| `face` | face, nose, mouth, lips, brows, ears, eyes (and `skin` on face-only models) |
+| `hair` | hair |
+| `skin` | face classes + neck, arms, hands, legs, torso |
+| `eyes` | l_eye, r_eye, eye |
 
-| Output | Edge quality | Meaning |
-| --- | --- | --- |
-| `person` | **Soft** (matte) | Everyone in the frame, merged into one mask per image. |
-| `background` | **Soft** | `1 - person`, exactly. |
-| `clothes` | Hard-ish (class probability, lightly soft) | Garments of everyone; face, hair, hands, glasses already removed. |
-| `face` | Hard-ish | Face skin region. |
-| `hair` | Hard-ish | Hair (soft where the matte overlaps). |
-| `skin` | Hard-ish | Face + arms + hands + legs + torso skin. |
-| `eyes` | Hard | Both eyes. Level 2. |
-| `face_hair` | Hard-ish | `max(face, hair)`, the roadmap's protection mask. |
-| `selected` | Mixed | Union of every ticked mask (see panel). |
-| `preview` | n/a | `IMAGE` `[B,H,W,3]`, color-coded overlay, unticked masks greyed. |
+A mask the model has no class for comes out empty and logs one warning naming the model. **Eyes:** plain body parsers have none. A face-parsing model such as `jonathandinu/face-parsing` has them, but it was trained on close-up face crops, so it works best on portraits and is non-commercial licensed. A face-crop pass for full photos is planned (Level 2).
 
-Rules for Mask Prep:
+Clothes never include face, hair or hands, because every pixel belongs to exactly one model class.
 
-1. **One mask per frame for all people.** No per-person split at Level 1. A future per-person `instances` output can be added as a **new last output**; it never changes existing slots.
-2. **Mask Prep needs no input change.** It already accepts soft or hard masks and already documents that growing can merge two close people. The Segmenter does not try to prevent that, because splitting people belongs in a future instance output, not in shape cleanup.
-3. Unticked masks output an all-zero mask of the right size (not `None`), so downstream wiring never breaks.
-
-## Inputs (draft order, permanent once locked)
+## Inputs (order is permanent)
 
 | # | Input | Type | Default | Notes |
 | --- | --- | --- | --- | --- |
 | 1 | `image` | `IMAGE` | n/a | Original, untouched photo. |
-| 2 | `backend` | `DynamicCombo` | `Human parsing + matte` | Sub-widgets per backend (model file, precision). |
-| 3 | `include_person` | boolean | true | Checkbox for the panel. |
-| 4 | `include_background` | boolean | true | |
-| 5 | `include_clothes` | boolean | true | |
-| 6 | `include_face` | boolean | true | |
-| 7 | `include_hair` | boolean | true | |
-| 8 | `include_skin` | boolean | true | |
-| 9 | `include_eyes` | boolean | true | Level 2 fills it. |
-| 10 | `threshold` *(advanced)* | float `0.0..1.0` | `0.5` | Binarizing point for the hard-ish masks. |
-| 11 | `keep_loaded` *(advanced)* | boolean | false | Keep the model on GPU between runs. |
+| 2 | `parsing_model` | combo | first installed | Model folders in `models/gdh_segmentation`. |
+| 3 to 9 | `include_person`, `include_background`, `include_clothes`, `include_face`, `include_hair`, `include_skin`, `include_eyes` | boolean | on | The checkboxes. |
+| 10 | `threshold` *(advanced)* | float `0.05..0.95` | `0.5` | Certainty needed for clothes/face/hair/skin/eyes. Narrow soft edge of +/-0.1 around it. |
+| 11 | `analysis_long_edge` *(advanced)* | int `256..2048`, step 32 | `768` | Size the photo is analyzed at; masks are scaled back. |
+| 12 | `preview_opacity` *(advanced)* | float `0..1` | `0.45` | Tint strength of `preview`. |
+| 13 | `keep_loaded` *(advanced)* | boolean | off | Keep the model in memory between runs. |
 
-Room is left after input 11 for new options. Booleans are the real source of truth, so the node works with no JavaScript (API, headless, Nodes 2.0).
+## Outputs (order is permanent)
 
-## The Lightroom-style workspace
+`person`, `background`, `clothes`, `face`, `hair`, `skin`, `eyes`, `face_hair`, `selected` (all `MASK` `[B, H, W]`, `float32` `0..1`) and `preview` (`IMAGE` `[B, H, W, 3]`).
 
-**What works with no JavaScript:** the checkboxes above, the per-mask outputs, and the greyed `preview`.
+Contract for Mask Prep (settles GDH-25): `person` and `background` are soft (`background` is exactly `1 - person`); the part masks are near-binary with a thin soft edge. All people in a frame are merged into one mask. Per-person masks, if ever added, come as a new last output. Mask Prep needs no input change.
 
-**What the JavaScript panel adds (Level 3):** the photo large, a **filmstrip of mask thumbnails** under it, a checkbox on each thumbnail, click to solo a mask on the photo, unticked thumbnails shown grey. It only mirrors the real boolean widgets, so removing the JS never breaks a workflow.
+## Differences from the first design draft
 
-**What ComfyUI limits:** a node only computes when the graph runs, so thumbnails appear **after the first run**. After that, ticking a box re-runs the node but the heavy model result is held in a small in-memory cache (keyed by image fingerprint + backend), so it takes milliseconds. Showing masks the instant a photo loads needs a custom server route; I recommend it as a Level 3 extra, not part of the first build.
+- **`parsing_model` is a plain dropdown, not a `DynamicCombo`.** I could not check the `DynamicCombo` API from the build environment. A dropdown of model folders is just as swappable for SegFormer-style models. A different engine family (SAM 3) would be added as a new last input.
+- **No separate matte model in Level 1.** BiRefNet needs custom code loading (`trust_remote_code`), which I did not want to ship untested. `person` is `1 - P(background)` from the parser, soft but less hair-fine than a true matte. A matte backend is the first Level 2 item.
+- **Eyes** come from whichever parsing model has an eye class (see above), not from a face-crop pass yet.
 
-## Suggestions you did not ask for
+## Licenses
 
-1. **Split out "Mask Picker" (cost: low, risk: one more node).** The model pass is the expensive part. If the checkboxes live in a second cheap node, ComfyUI's own cache makes ticking instant with no custom cache code. Risk: you asked for one node, and Lightroom feel suffers across two nodes. Recommendation: keep one node with the small internal cache; revisit if the cache misbehaves.
-2. **Process at a fixed analysis size, upsample masks (cost: low, saves VRAM and time).** Run models at ~1024 long edge, then resize masks back. Risk: thin hair strands soften, which BiRefNet's soft matte covers.
-3. **Per-person instances as a reserved future output (cost: none now, medium later).** Matters when you want to restyle one person's clothes only. Protects saved workflows by reserving the slot rule now.
-4. **Model downloader with a clear "missing model" error (cost: low).** The node names the exact file and folder (`models/gdh_segmentation/`) and the download link instead of crashing. We never auto-download: you approve every model.
-5. **Mask quality report on `preview` (cost: low).** Flags frames where a part is empty (no face found, no clothes) with an `EMPTY` label, mirroring Mask Prep. Makes failures obvious on series runs.
-6. **Leave out: skin-tone/eye-color recoloring and per-part blend modes.** They sound close but are separate jobs (Stage 11+).
+The pack does not redistribute any model. The usual models carry research-oriented terms: the NVIDIA SegFormer license (clothes and fashn parsers) and a non-commercial license (`jonathandinu/face-parsing`, CelebAMask-HQ). Check each model card before using masks in paid work.
 
-## Three levels
+## Next (not built)
 
-| Level | Contents | Size |
-| --- | --- | --- |
-| **Does the job** | Default backend, outputs person / background / clothes / face / hair / skin / face_hair / selected / preview, checkboxes as plain widgets, clear missing-model errors. | ~4 phases |
-| **Done right** | Plus `eyes` (face-crop pass), SAM 3 backend, model cache and `keep_loaded`, multi-person tests, RGBA and `B>=2` handling, example workflow with Mask Prep. | ~7 phases |
-| **Worth sharing** | Plus the JS filmstrip panel, server route for instant-on-load masks, docs recipes. | ~10 phases |
-
-**Recommendation:** build **Does the job** first as a complete vertical slice so Mask Prep finally has real masks to prep, then add the filmstrip panel. Reason: the model choices carry the risk, the UI does not, and the panel is worthless on top of masks we have not yet proven good.
-
-## Proposed phases (Level 1)
-
-1. **Measure on your machine.** Throwaway script: run fashn + BiRefNet on 3 of your photos (1 person, 2 close people, a hard hair photo), record VRAM, time, quality. Decides the default backend. No node yet.
-2. **Core.** `core/segmentation.py`: class-to-mask recipes (clothes minus face/hair/hands), probability to mask, caching. Unit tests with fake model outputs.
-3. **Node.** `nodes/segmentation_nodes.py`, schema, outputs, greyed preview, errors. Manifest lock.
-4. **Docs + workflow.** This page finalized, `workflows/subject-segmenter-basic.json` wired into Mask Prep.
-
-## Open decisions for Gibson
-
-1. Eyes in Level 1 (extra pass, non-commercial model) or Level 2?
-2. Is any of your work commercial? This decides how we weigh the NVIDIA and CelebAMask-HQ licenses.
-3. Approve downloading models for the phase 1 test (fashn parser ~250 MB, BiRefNet-portrait ~900 MB, sizes estimated from parameter counts). No `pip install` is needed if `transformers` is already in your `.venv`.
+Level 2: BiRefNet matte backend, face-crop eyes pass, SAM 3 backend, example workflow. Level 3: the Lightroom-style filmstrip panel (JS mirroring the real checkboxes) and instant masks on load.
