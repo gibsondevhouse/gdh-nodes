@@ -54,6 +54,7 @@ flowchart TD
 2. **Stage 05 — `GDH_MaskPrep`** (`GDH/Masking`) — **Built on `stage/05-mask-prep`; PR open, live ComfyUI check pending** · docs: [mask-prep.md](mask-prep.md) · workflow: [mask-prep-basic.json](../workflows/mask-prep-basic.json) ([GDH-6](https://linear.app/gdh-nodes/issue/GDH-6/stage-05-gdh-maskprep-reusable-mask-grow-feather-subtract-and-preview))
    - **Replaces:** `GrowMask` + `FeatherMask` + `InvertMask` + `MaskComposite` chains.
    - **Role:** Complete mask-refinement node: `grow_shrink`, outward/centered/inward `feather`, `invert`, speck removal, `solidify`, small-hole fill, an optional `protect_mask` with halo (e.g., protecting faces, hair, and hands in a clothes mask), and a tinted overlay `preview` image. Owns mask shape; design: [mask-prep.md](mask-prep.md).
+   - **Stage 05b — `GDH_ImageLoader`** (`GDH/Loaders`) — **Built (stacked on the Stage 05 branch); live ComfyUI check pending** · docs: [image-loader.md](image-loader.md) · workflow: [image-loader-basic.json](../workflows/image-loader-basic.json) ([GDH-57](https://linear.app/gdh-nodes/issue/GDH-57)). Entry node that makes Mask Prep testable end to end.
 3. **Stage 06 — `GDH_SubjectSegmenter`** (`GDH/Masking`) ([GDH-7](https://linear.app/gdh-nodes/issue/GDH-7/stage-06-gdh-subjectsegmenter-multi-person-parsing-and-hair-aware))
    - **Replaces:** RMBG/BiRefNet + SegFormer human-parsing + multi-node mask math (6-8 nodes -> 1).
    - **Role:** Runs human parsing + hair-aware matting **once** on the original photo (supports 1 person or multiple people) and outputs:
