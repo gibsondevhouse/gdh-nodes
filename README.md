@@ -62,6 +62,17 @@ Clean, refine, protect and inspect a mask in one node, replacing `GrowMask` + `F
 
 See [docs/mask-prep.md](docs/mask-prep.md) for inputs, operation order and the background-swap and clothes-swap recipes.
 
+### GDH Subject Segmenter (`GDH_SubjectSegmenter`, `GDH/Masking`)
+
+Tick the regions you want and get clean masks for a restyle, replacing RMBG + SegFormer + mask-math chains:
+
+- **One output per mask:** `person`, `background`, `clothes`, `face`, `hair`, `skin`, `eyes`, plus `face_hair` and `selected` (everything ticked). Unticked masks come out black, so wiring never changes.
+- **Color-coded preview:** ticked masks in color, the rest greyed out.
+- **Swappable parsing models:** SegFormer models loaded from `models/gdh_segmentation`. Weights are not shipped; check each model's license before commercial use.
+- **Finds regions, does not shape them:** pair it with `GDH_MaskPrep` for grow, feather and cleanup.
+
+See [docs/subject-segmenter.md](docs/subject-segmenter.md) for the output contract, models and recipes.
+
 ## Installation
 
 1. Clone this repository into your ComfyUI `custom_nodes` directory:
@@ -89,17 +100,21 @@ gdh-nodes/
 ├── core/                # Pure Python/PyTorch logic (unit-testable without a server)
 ├── nodes/               # Thin ComfyUI V3 node wrappers (io.ComfyNode)
 ├── web/                 # Frontend JS extensions (Legacy Canvas & Nodes 2.0)
-├── docs/                # User-facing node documentation
+├── docs/                # User-facing node documentation + roadmap
 ├── tests/               # Fast unittest & Node.js UI tests
-├── workflows/           # Saved ComfyUI .json workflows
+├── workflows/           # Example ComfyUI .json workflows (e.g. sdxl-prompt-basic.json)
 ├── scripts/             # Junction setup and test runner helpers
+├── .agents/skills/      # comfy-node-craft skill (design/build/review playbooks, lint + manifest checker)
+├── node-manifest.json   # Locked node IDs, input IDs/order and outputs (protects saved workflows)
+├── PACK.md              # Durable pack brief: purpose, conventions, shipped nodes
+├── CHANGELOG.md         # What shipped in each stage
 ├── pyproject.toml       # Pack metadata & Comfy Registry configuration
 └── LICENSE              # MIT License
 ```
 
 ## Development & Testing
 
-Run the fast Python + Node.js test suite via ComfyUI's Python environment:
+Run the fast suite via ComfyUI's Python environment. It runs every `tests/test_*.py` unit test (including the Node.js UI tests, skipped if Node.js is missing), then the `comfy-node-craft` V3 schema lint and the `node-manifest.json` compatibility check:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\test.ps1
@@ -118,6 +133,10 @@ Run the frontend UI behavioural tests directly with Node.js:
 ```bash
 node tests/frontend/sdxl_loader_ui.test.mjs
 ```
+
+## Roadmap
+
+Stages 01–06 have shipped, including `GDH_MaskPrep`, `GDH_ImageLoader` and `GDH_SubjectSegmenter`. Next up is Stage 07, `GDH_InpaintCrop` / `GDH_InpaintStitch`. See [docs/sdxl-restyle-roadmap.md](docs/sdxl-restyle-roadmap.md) for the full plan and [CHANGELOG.md](CHANGELOG.md) for what shipped when.
 
 ## License
 
