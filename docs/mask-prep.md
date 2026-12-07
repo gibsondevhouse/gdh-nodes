@@ -109,7 +109,7 @@ Sizes below are for a roughly 1024px image.
 
 ### Standalone MaskEditor cleanup
 
-- `LoadImage` (`IMAGE` → `image`, `MASK` → `mask`), `grow_shrink = 8`, `feather = 10`, `mask` → `GDH_SDXLInpaintSampler` (or `InpaintModelConditioning`), `preview` → `Preview Image`.
+- `GDH Image Loader` (or core `LoadImage`; `image` → `image`, `mask` → `mask`), `grow_shrink = 8`, `feather = 10`, `mask` → `GDH_SDXLInpaintSampler` (or `InpaintModelConditioning`), `preview` → `Preview Image`.
 
 ## Bypass and API use
 
