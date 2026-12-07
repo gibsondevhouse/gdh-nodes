@@ -22,6 +22,7 @@ Personal-first, shareable ComfyUI V3 (`comfy_api.latest`) custom node pack focus
 | `GDH_SDXLKSampler` | `GDH/Sampling` | SDXL KSampler with 9 resolution presets (`Custom` escape hatch) & handover controls | [docs/sdxl-ksampler.md](docs/sdxl-ksampler.md) |
 | `GDH_SDXLPrompt` | `GDH/Conditioning` | SDXL positive + negative conditioning: prompt, scene/style parts, quality & negative presets, size conditioning that matches the sampled latent | [docs/sdxl-prompt.md](docs/sdxl-prompt.md) |
 | `GDH_MaskPrep` | `GDH/Masking` | Mask cleanup, grow/shrink, outward feather, protected area and tinted preview in one deterministic step | [docs/mask-prep.md](docs/mask-prep.md) |
+| `GDH_SubjectSegmenter` | `GDH/Masking` | Checkbox auto-masking: person, background, clothes, face, hair, skin, eyes plus a color-coded preview, from swappable SegFormer parsing models | [docs/subject-segmenter.md](docs/subject-segmenter.md) |
 | `GDH_ImageLoader` | `GDH/Loaders` | Photo loader: EXIF rotate, size-matched mask from alpha or MaskEditor, width/height/filename, optional SDXL resize with the original kept | [docs/image-loader.md](docs/image-loader.md) |
 | `GDH_ExampleInvert` | `GDH/Examples` | Starter dev-only example node blending an image with its RGB-inverted copy (alpha preserved) | — |
 

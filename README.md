@@ -62,6 +62,17 @@ Clean, refine, protect and inspect a mask in one node, replacing `GrowMask` + `F
 
 See [docs/mask-prep.md](docs/mask-prep.md) for inputs, operation order and the background-swap and clothes-swap recipes.
 
+### GDH Subject Segmenter (`GDH_SubjectSegmenter`, `GDH/Masking`)
+
+Tick the regions you want and get clean masks for a restyle, replacing RMBG + SegFormer + mask-math chains:
+
+- **One output per mask:** `person`, `background`, `clothes`, `face`, `hair`, `skin`, `eyes`, plus `face_hair` and `selected` (everything ticked). Unticked masks come out black, so wiring never changes.
+- **Color-coded preview:** ticked masks in color, the rest greyed out.
+- **Swappable parsing models:** SegFormer models loaded from `models/gdh_segmentation`. Weights are not shipped; check each model's license before commercial use.
+- **Finds regions, does not shape them:** pair it with `GDH_MaskPrep` for grow, feather and cleanup.
+
+See [docs/subject-segmenter.md](docs/subject-segmenter.md) for the output contract, models and recipes.
+
 ## Installation
 
 1. Clone this repository into your ComfyUI `custom_nodes` directory:
@@ -125,7 +136,7 @@ node tests/frontend/sdxl_loader_ui.test.mjs
 
 ## Roadmap
 
-Stages 01–05 (including `GDH_MaskPrep` and `GDH_ImageLoader`) have shipped. Stage 06, `GDH_SubjectSegmenter`, is built and in review. See [docs/sdxl-restyle-roadmap.md](docs/sdxl-restyle-roadmap.md) for the full plan and [CHANGELOG.md](CHANGELOG.md) for what shipped when.
+Stages 01–06 have shipped, including `GDH_MaskPrep`, `GDH_ImageLoader` and `GDH_SubjectSegmenter`. Next up is Stage 07, `GDH_InpaintCrop` / `GDH_InpaintStitch`. See [docs/sdxl-restyle-roadmap.md](docs/sdxl-restyle-roadmap.md) for the full plan and [CHANGELOG.md](CHANGELOG.md) for what shipped when.
 
 ## License
 
