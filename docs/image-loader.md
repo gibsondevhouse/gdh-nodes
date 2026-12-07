@@ -73,6 +73,10 @@ Because the node has no `IMAGE` input, bypass has nothing to pass through; bypas
 
 The schema is append-only, but a folder batch changes what the node returns (many images, possibly different sizes), so it should be a **separate node**, `GDH_ImageFolderLoader`, not a mode on this one. Both will call the same `core/image_loader.py` function (`load_image_file(path, resize, multiple_of)`), so behavior cannot drift. Nothing on this node needs to change for that.
 
+## Follow-up: mask mode
+
+Inverting through Mask Prep is a little clunky for cutout PNGs. A `mask_mode` combo (for example `Painted / transparent area`, `Opaque area`) can be appended as input 4 with default equal to today's behavior, so saved workflows are unchanged. Tracked in Linear.
+
 ## Rejected for now
 
 - **Invert mask option:** Mask Prep owns mask shape.
