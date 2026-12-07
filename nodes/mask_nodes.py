@@ -51,6 +51,16 @@ class GDHMaskPrep(io.ComfyNode):
                 "mask overlay",
                 "mask prep",
                 "gdh mask",
+                "GrowMask",
+                "FeatherMask",
+                "InvertMask",
+                "MaskComposite",
+                "fill holes",
+                "remove specks",
+                "despeckle",
+                "clean mask",
+                "mask cleanup",
+                "inpaint mask",
             ],
             is_output_node=False,
             enable_expand=False,
@@ -141,7 +151,8 @@ class GDHMaskPrep(io.ComfyNode):
                     advanced=True,
                     tooltip=(
                         "Fill enclosed empty regions up to this many pixels (buttons, buckles). "
-                        "Try 400. Larger gaps, like a hand on a hip, stay open. 0 is off."
+                        "Try 400. Larger gaps, like a hand on a hip, stay open, and so does any gap touching "
+                        "the image edge. 0 is off."
                     ),
                 ),
                 io.Int.Input(
@@ -164,7 +175,8 @@ class GDHMaskPrep(io.ComfyNode):
                     advanced=True,
                     tooltip=(
                         "Values at or above this become fully white, so a 0.9 mask interior "
-                        "repaints fully. Try 0.9. 1.0 leaves values untouched."
+                        "repaints fully. Try 0.9 and stay at 0.8 to 1.0, since low values turn faint haze solid. "
+                        "1.0 leaves values untouched."
                     ),
                 ),
                 io.Float.Input(
@@ -178,14 +190,15 @@ class GDHMaskPrep(io.ComfyNode):
                     advanced=True,
                     tooltip=(
                         "Tint strength on the preview: red is the final mask, cyan is "
-                        "protect_mask. Raise to 0.65 over bright scenes."
+                        "protect_mask. With no image wired, only the cyan protect tint changes. Raise to 0.65 "
+                        "over bright scenes."
                     ),
                 ),
             ],
             outputs=[
                 io.Mask.Output(
                     display_name="mask",
-                    tooltip="Refined mask [B, H, W] (float32 in 0..1) on the input mask's device.",
+                    tooltip="Refined mask [B, H, W], values 0..1. Wire it to the inpaint conditioning or sampler.",
                 ),
                 io.Image.Output(
                     display_name="preview",
