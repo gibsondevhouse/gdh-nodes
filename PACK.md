@@ -21,6 +21,8 @@ Personal-first, shareable ComfyUI V3 (`comfy_api.latest`) custom node pack focus
 | `GDH_SDXLLoader` | `GDH/Loaders` | All-in-one SDXL checkpoint + up to 5 LoRAs + CLIP skip + baked-in VAE fallback | [docs/sdxl-loader.md](docs/sdxl-loader.md) |
 | `GDH_SDXLKSampler` | `GDH/Sampling` | SDXL KSampler with 9 resolution presets (`Custom` escape hatch) & handover controls | [docs/sdxl-ksampler.md](docs/sdxl-ksampler.md) |
 | `GDH_SDXLPrompt` | `GDH/Conditioning` | SDXL positive + negative conditioning: prompt, scene/style parts, quality & negative presets, size conditioning that matches the sampled latent | [docs/sdxl-prompt.md](docs/sdxl-prompt.md) |
+| `GDH_MaskPrep` | `GDH/Masking` | Mask cleanup, grow/shrink, outward feather, protected area and tinted preview in one deterministic step | [docs/mask-prep.md](docs/mask-prep.md) |
+| `GDH_ImageLoader` | `GDH/Loaders` | Photo loader: EXIF rotate, size-matched mask from alpha or MaskEditor, width/height/filename, optional SDXL resize with the original kept | [docs/image-loader.md](docs/image-loader.md) |
 | `GDH_ExampleInvert` | `GDH/Examples` | Starter dev-only example node blending an image with its RGB-inverted copy (alpha preserved) | — |
 
 ## Roadmap
