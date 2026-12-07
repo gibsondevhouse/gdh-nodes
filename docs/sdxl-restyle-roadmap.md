@@ -48,10 +48,10 @@ flowchart TD
 
 ### Stages in Level 1
 
-1. **Stage 04 — `GDH_SDXLPrompt`** (`GDH/Conditioning`) — **Complete on `stage/04-sdxl-prompt` (ready for PR into `master`)** · docs: [sdxl-prompt.md](sdxl-prompt.md) · workflow: [sdxl-prompt-basic.json](../workflows/sdxl-prompt-basic.json) ([GDH-5](https://linear.app/gdh-nodes/issue/GDH-5/stage-04-gdh-sdxlprompt-unified-sdxl-prompt-and-negative-conditioning))
+1. **Stage 04 — `GDH_SDXLPrompt`** (`GDH/Conditioning`) — **Shipped on `master` (PR #4)** · docs: [sdxl-prompt.md](sdxl-prompt.md) · workflow: [sdxl-prompt-basic.json](../workflows/sdxl-prompt-basic.json) ([GDH-5](https://linear.app/gdh-nodes/issue/GDH-5/stage-04-gdh-sdxlprompt-unified-sdxl-prompt-and-negative-conditioning))
    - **Replaces:** Dual `CLIPTextEncodeSDXL` nodes + repetitive negative-prompt boilerplate.
    - **Role:** Clean bridge between `GDH_SDXLLoader` (`CLIP`) and SDXL samplers, with positive/negative text boxes, optional negative/quality presets, optional scene/style suffix appending, and automatic SDXL target-size conditioning.
-2. **Stage 05 — `GDH_MaskPrep`** (`GDH/Masking`) ([GDH-6](https://linear.app/gdh-nodes/issue/GDH-6/stage-05-gdh-maskprep-reusable-mask-grow-feather-subtract-and-preview))
+2. **Stage 05 — `GDH_MaskPrep`** (`GDH/Masking`) — **Built on `stage/05-mask-prep`; PR open, live ComfyUI check pending** · docs: [mask-prep.md](mask-prep.md) · workflow: [mask-prep-basic.json](../workflows/mask-prep-basic.json) ([GDH-6](https://linear.app/gdh-nodes/issue/GDH-6/stage-05-gdh-maskprep-reusable-mask-grow-feather-subtract-and-preview))
    - **Replaces:** `GrowMask` + `FeatherMask` + `InvertMask` + `MaskComposite` chains.
    - **Role:** Complete mask-refinement node: `grow_shrink`, outward/centered/inward `feather`, `invert`, speck removal, `solidify`, small-hole fill, an optional `protect_mask` with halo (e.g., protecting faces, hair, and hands in a clothes mask), and a tinted overlay `preview` image. Owns mask shape; design: [mask-prep.md](mask-prep.md).
 3. **Stage 06 — `GDH_SubjectSegmenter`** (`GDH/Masking`) ([GDH-7](https://linear.app/gdh-nodes/issue/GDH-7/stage-06-gdh-subjectsegmenter-multi-person-parsing-and-hair-aware))
