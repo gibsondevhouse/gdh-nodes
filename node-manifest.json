@@ -380,6 +380,120 @@
           "type": "STRING"
         }
       ]
+    },
+    "GDH_SubjectSegmenter": {
+      "category": "GDH/Masking",
+      "is_dev_only": false,
+      "is_deprecated": false,
+      "inputs": [
+        {
+          "id": "image",
+          "type": "IMAGE",
+          "optional": false
+        },
+        {
+          "id": "parsing_model",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "include_person",
+          "type": "BOOLEAN",
+          "optional": false
+        },
+        {
+          "id": "include_background",
+          "type": "BOOLEAN",
+          "optional": false
+        },
+        {
+          "id": "include_clothes",
+          "type": "BOOLEAN",
+          "optional": false
+        },
+        {
+          "id": "include_face",
+          "type": "BOOLEAN",
+          "optional": false
+        },
+        {
+          "id": "include_hair",
+          "type": "BOOLEAN",
+          "optional": false
+        },
+        {
+          "id": "include_skin",
+          "type": "BOOLEAN",
+          "optional": false
+        },
+        {
+          "id": "include_eyes",
+          "type": "BOOLEAN",
+          "optional": false
+        },
+        {
+          "id": "threshold",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "analysis_long_edge",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "preview_opacity",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "keep_loaded",
+          "type": "BOOLEAN",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "display_name": "person",
+          "type": "MASK"
+        },
+        {
+          "display_name": "background",
+          "type": "MASK"
+        },
+        {
+          "display_name": "clothes",
+          "type": "MASK"
+        },
+        {
+          "display_name": "face",
+          "type": "MASK"
+        },
+        {
+          "display_name": "hair",
+          "type": "MASK"
+        },
+        {
+          "display_name": "skin",
+          "type": "MASK"
+        },
+        {
+          "display_name": "eyes",
+          "type": "MASK"
+        },
+        {
+          "display_name": "face_hair",
+          "type": "MASK"
+        },
+        {
+          "display_name": "selected",
+          "type": "MASK"
+        },
+        {
+          "display_name": "preview",
+          "type": "IMAGE"
+        }
+      ]
     }
   }
 }
