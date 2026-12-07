@@ -40,6 +40,17 @@ SDXL positive and negative conditioning in one node, replacing two `CLIP Text En
 
 See [docs/sdxl-prompt.md](docs/sdxl-prompt.md) for inputs, presets, size modes and the three-pass restyle recipe.
 
+### GDH Mask Prep (`GDH_MaskPrep`, `GDH/Masking`)
+
+Clean, refine, protect and inspect a mask in one node, replacing `GrowMask` + `FeatherMask` + `InvertMask` + `MaskComposite` chains:
+
+- **Real contour feathering:** core `FeatherMask` only fades the four canvas borders. `outward` feathering fades around the mask edge and keeps thin straps solid.
+- **Protection that wins:** a `protect_mask` (such as a face and hair mask) is applied last, so grow and feather never bleed into it.
+- **Segmenter cleanup:** remove stray specks, solidify 0.9 interiors and fill button-sized holes without closing a hand-on-hip gap.
+- **See it before you render:** a red/cyan overlay `preview` on your photo, with a red border and `EMPTY` label on any frame that ended up blank.
+
+See [docs/mask-prep.md](docs/mask-prep.md) for inputs, operation order and the background-swap and clothes-swap recipes.
+
 ## Installation
 
 1. Clone this repository into your ComfyUI `custom_nodes` directory:
