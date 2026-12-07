@@ -30,7 +30,7 @@ Order is permanent. `mask` (input 1) lines up with output 0 and `image` (input 3
 | 11 | `solidify` *(advanced)* | float, `0.0`..`1.0`, step `0.01` | `1.0` (off) | Values at or above this become `1.0`, so a mask interior at 0.9 repaints fully. |
 | 12 | `preview_opacity` *(advanced)* | float, `0.0`..`1.0`, step `0.05` | `0.45` | Tint strength on `preview` (red = final mask, cyan = effective `protect_mask`). |
 
-*(advanced)* inputs sit in the node's advanced section. They are always visible if the ComfyUI setting **Always show advanced widgets** is on. All size values are in pixels for now; a percent-of-image option is planned as a new last input later ([GDH-28](https://linear.app/gdh-nodes/issue/GDH-28)).
+*(advanced)* inputs sit in the node's advanced section. They are always visible if the ComfyUI setting **Always show advanced widgets** is on. All size values are in pixels of the `mask` (a resized `image` or `protect_mask` follows the mask's resolution) for now; a percent-of-image option is planned as a new last input later ([GDH-28](https://linear.app/gdh-nodes/issue/GDH-28)).
 
 ## Outputs
 
@@ -85,7 +85,7 @@ The node does **not** set `is_output_node=True`, so batch runs never write tempo
 - **Same shape ratio, different size:** if `protect_mask` or `image` has a different `(H, W)` but the same aspect ratio (within 1%) as `mask`, it is bilinearly resized and a warning is logged naming the input and both sizes.
 - **Different aspect ratio:** this almost certainly means the input came from a different photo, so the node raises an error naming both inputs and sizes. It does not resize.
 - **Empty-mask warning:** any frame that ends up completely black logs a warning (for example from over-shrinking or `protect_mask` covering the whole target).
-- **Close people:** growing a mask with two people standing close together can merge them into one region. The node does not split people. See the Stage 06 output contract in `plans/stage-05-mask-prep/STAGE.md`.
+- **Close people:** growing a mask with two people standing close together can merge them into one region. The node does not split people. Stage 06 is expected to return one mask per batch entry covering all people in a frame.
 
 ## Recipes
 
