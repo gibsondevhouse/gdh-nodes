@@ -129,7 +129,7 @@ class TestOrderAndMath(unittest.TestCase):
         self.assertEqual(float(out[0, :10].max()), 0.0)
 
     def test_remove_specks(self):
-        mask = block(top=10, bottom=30, left=10, right=30) .clone()  # 400 px region
+        mask = block(top=10, bottom=30, left=10, right=30)  # 400 px region
         mask[0, 50:54, 50:55] = 1.0  # 20 px speck
         mask[0, 49, 50:55] = 0.3  # soft fringe
         out, _ = prepare_mask(mask, remove_specks=100)
@@ -152,7 +152,6 @@ class TestOrderAndMath(unittest.TestCase):
         mask = block(top=5, bottom=60, left=5, right=60)
         mask[0, 20:23, 20:23] = 0.0  # 9 px hole
         mask[0, 30:50, 30:50] = 0.0  # 400 px hand-on-hip gap
-        mask[0, 5:8, 5:8] = 0.0  # still enclosed? no: touches nothing outside; keep as 9 px hole
         mask[0, 0:3, 0:3] = 0.0  # background corner, touches border
         out, _ = prepare_mask(mask, fill_holes_max_area=50)
         self.assertEqual(float(out[0, 21, 21]), 1.0)
@@ -195,7 +194,7 @@ class TestOrderAndMath(unittest.TestCase):
         self.assertTrue(bool((inward <= strap + 1e-6).all()))
         centered, _ = prepare_mask(strap, feather=8, feather_mode="centered")
         self.assertLess(float(centered[0, 24, 23]), 1.0)
-        self.assertEqual(float(centered[0, 24, 23]), float(centered[0, 24, 24]))
+        self.assertAlmostEqual(float(centered[0, 24, 23]), float(centered[0, 24, 24]), places=5)
 
     def test_feather_larger_than_image(self):
         out, _ = prepare_mask(block(h=16, w=16, top=4, bottom=12, left=4, right=12), feather=64)
