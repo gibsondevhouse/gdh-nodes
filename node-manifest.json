@@ -457,6 +457,54 @@
           "type": "IMAGE"
         }
       ]
+    },
+    "GDH_ImageLoader": {
+      "category": "GDH/Loaders",
+      "is_dev_only": false,
+      "is_deprecated": false,
+      "inputs": [
+        {
+          "id": "image",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "resize",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "multiple_of",
+          "type": "COMBO",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "display_name": "image",
+          "type": "IMAGE"
+        },
+        {
+          "display_name": "mask",
+          "type": "MASK"
+        },
+        {
+          "display_name": "width",
+          "type": "INT"
+        },
+        {
+          "display_name": "height",
+          "type": "INT"
+        },
+        {
+          "display_name": "filename",
+          "type": "STRING"
+        },
+        {
+          "display_name": "original_image",
+          "type": "IMAGE"
+        }
+      ]
     }
   }
 }
