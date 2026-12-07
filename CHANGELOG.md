@@ -1,0 +1,45 @@
+# Changelog
+
+All notable changes to GDH Nodes, grouped by development stage. Each stage lands as one pull request into `master`. Node IDs, input IDs and input/output order for shipped nodes are locked in [node-manifest.json](node-manifest.json).
+
+No version has been tagged yet; `pyproject.toml` reads `0.1.0`.
+
+## Unreleased
+
+### Stage 06 — `GDH_SubjectSegmenter` ([PR #8](https://github.com/gibsondevhouse/gdh-nodes/pull/8), 2026-12-07)
+
+- **Added** `GDH_SubjectSegmenter` (`GDH/Masking`): checkbox auto-masking (person, background, clothes, face, hair, skin, eyes plus a color-coded preview) with swappable SegFormer parsing models loaded from `models/gdh_segmentation`. Docs: [docs/subject-segmenter.md](docs/subject-segmenter.md). Better models are tracked in GDH-59.
+
+### Stage 05b — `GDH_ImageLoader` ([PR #7](https://github.com/gibsondevhouse/gdh-nodes/pull/7), 2026-12-07)
+
+- **Added** `GDH_ImageLoader` (`GDH/Loaders`): EXIF rotate, size-matched mask from alpha or MaskEditor, width/height/filename outputs, and optional SDXL resize with the original kept. Docs: [docs/image-loader.md](docs/image-loader.md); example workflow `workflows/image-loader-basic.json`.
+
+### Stage 05 — `GDH_MaskPrep` ([PR #6](https://github.com/gibsondevhouse/gdh-nodes/pull/6), 2026-12-07)
+
+- **Added** `GDH_MaskPrep` (`GDH/Masking`): cleanup, grow/shrink, outward/centered/inward feather, invert, hole fill, protected area with halo, and a tinted preview. Docs: [docs/mask-prep.md](docs/mask-prep.md); workflows `mask-prep-basic.json` and `gdh-all-nodes-test.json`.
+
+### Stage 04 — `GDH_SDXLPrompt` ([PR #4](https://github.com/gibsondevhouse/gdh-nodes/pull/4), 2026-12-05)
+
+- **Added** `GDH_SDXLPrompt` (`GDH/Conditioning`): SDXL positive and negative conditioning in one node, replacing two `CLIP Text Encode (SDXL)` nodes.
+  - `Auto (match latent)` size conditioning that follows the sampled latent, plus a `Custom` mode.
+  - Prompt, scene and style parts joined without touching weights inside the text.
+  - Quality presets (`Photo`, `Pony`, `Illustrious`) and negative presets (`Standard` by default), with optional zeroing of an empty negative.
+  - Console warnings for fields past the first ~75 tokens and for unbalanced parentheses.
+- **Added** [docs/sdxl-prompt.md](docs/sdxl-prompt.md) and the example workflow [workflows/sdxl-prompt-basic.json](workflows/sdxl-prompt-basic.json).
+- **Added** [docs/sdxl-restyle-roadmap.md](docs/sdxl-restyle-roadmap.md), the three-level SDXL photo restyle plan (Stages 04–15).
+- **Fixed** test tooling to find the relocated ComfyUI core and the lint hook path.
+
+### Stage 03 — Scrubbable strengths, `GDH_SDXLKSampler` and tooling ([PR #3](https://github.com/gibsondevhouse/gdh-nodes/pull/3), 2026-12-05)
+
+- **Added** `GDH_SDXLKSampler` (`GDH/Sampling`): 9 SDXL resolution presets plus `Custom`, automatic external `LATENT` override, and visible `KSamplerAdvanced`-style handover controls. Docs: [docs/sdxl-ksampler.md](docs/sdxl-ksampler.md).
+- **Changed** `GDH_SDXLLoader` strength fields to drag-to-scrub numeric widgets, re-wrapped safely when the node is refreshed.
+- **Added** the `comfy-node-craft` skill, `node_craft.py` lint/manifest checker, `node-manifest.json`, `PACK.md` and pack metadata in `pyproject.toml`.
+- **Changed** `GDH_ExampleInvert` to dev-only.
+
+### Stage 02 — SDXL Loader UI polish ([PR #2](https://github.com/gibsondevhouse/gdh-nodes/pull/2), 2026-12-05)
+
+- **Added** a `Lock model/clip` strength toggle and right-click `Swap LoRA N ↔ N+1` slot reordering to `GDH_SDXLLoader`, with canvas undo support and UI tests. No schema changes.
+
+### Stage 01 — `GDH_SDXLLoader` ([PR #1](https://github.com/gibsondevhouse/gdh-nodes/pull/1), 2026-12-05)
+
+- **Added** `GDH_SDXLLoader` (`GDH/Loaders`): checkpoint, optional external VAE with baked-in fallback, CLIP skip, and up to five LoRA slots with `+ Add LoRA` / `- Remove LoRA`. Expands into a cached core subgraph. Docs: [docs/sdxl-loader.md](docs/sdxl-loader.md).

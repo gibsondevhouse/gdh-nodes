@@ -3,7 +3,7 @@
 `GDH_SubjectSegmenter` — category `GDH/Masking`
 
 > [!NOTE]
-> Status: **Level 1 implemented (core, node, unit tests). Live ComfyUI verification pending.** Tracked by [GDH-7](https://linear.app/gdh-nodes/issue/GDH-7/stage-06-gdh-subjectsegmenter-multi-person-parsing-and-hair-aware). The output contract below also settles [GDH-25](https://linear.app/gdh-nodes/issue/GDH-25/maskprep-sketch-stage-06-output-contract-soft-vs-hard-per-person-masks). Input IDs, types, defaults and order below are permanent once `node-manifest.json` locks.
+> Status: **Level 1 shipped (PR #8) and verified live in ComfyUI.** Tracked by [GDH-7](https://linear.app/gdh-nodes/issue/GDH-7/stage-06-gdh-subjectsegmenter-multi-person-parsing-and-hair-aware). The output contract below also settles [GDH-25](https://linear.app/gdh-nodes/issue/GDH-25/maskprep-sketch-stage-06-output-contract-soft-vs-hard-per-person-masks). Input IDs, types, defaults and order below are permanent once `node-manifest.json` locks.
 
 ## The job
 

@@ -42,6 +42,23 @@ flowchart TD
 
 ---
 
+## Status at a glance
+
+| Stage | Node(s) | Status |
+|---|---|---|
+| 01 | `GDH_SDXLLoader` | Shipped ([PR #1](https://github.com/gibsondevhouse/gdh-nodes/pull/1)) |
+| 02 | `GDH_SDXLLoader` UI polish (strength lock, slot swap) | Shipped ([PR #2](https://github.com/gibsondevhouse/gdh-nodes/pull/2)) |
+| 03 | Scrubbable strengths + `GDH_SDXLKSampler` | Shipped ([PR #3](https://github.com/gibsondevhouse/gdh-nodes/pull/3)) |
+| 04 | `GDH_SDXLPrompt` | Shipped ([PR #4](https://github.com/gibsondevhouse/gdh-nodes/pull/4)) |
+| 05 | `GDH_MaskPrep` | Shipped ([PR #6](https://github.com/gibsondevhouse/gdh-nodes/pull/6)) |
+| 05b | `GDH_ImageLoader` | Shipped ([PR #7](https://github.com/gibsondevhouse/gdh-nodes/pull/7)) |
+| 06 | `GDH_SubjectSegmenter` | Shipped ([PR #8](https://github.com/gibsondevhouse/gdh-nodes/pull/8)); better models tracked in GDH-59 |
+| 07–15 | See below | Planned |
+
+Stages 01–03 predate this roadmap; Stage 04 is the first Level 1 stage. Last updated 2026-12-07.
+
+---
+
 ## 3. Build Level 1 — Does the Job (SDXL Core Restyle Pipeline)
 
 **Goal:** Deliver a reliable, end-to-end SDXL workflow for **Background -> Clothes -> Style** using small, composable V3 nodes and standard ComfyUI types (`MODEL`, `CLIP`, `VAE`, `CONDITIONING`, `LATENT`, `IMAGE`, `MASK`). Every Level 1 node is designed so Level 2's `ControlNet`, `IPAdapter`, `LightingHarmony`, and `FaceProtect` nodes plug straight into existing wires with zero breaking changes.
