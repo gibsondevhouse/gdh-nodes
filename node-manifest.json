@@ -729,6 +729,123 @@
           "type": "IMAGE"
         }
       ]
+    },
+    "GDH_InpaintCrop": {
+      "category": "GDH/Inpaint",
+      "is_dev_only": false,
+      "is_deprecated": false,
+      "inputs": [
+        {
+          "id": "image",
+          "type": "IMAGE",
+          "optional": false
+        },
+        {
+          "id": "mask",
+          "type": "MASK",
+          "optional": false
+        },
+        {
+          "id": "mode",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "context",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "target_size",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "context_mask",
+          "type": "MASK",
+          "optional": true
+        },
+        {
+          "id": "min_crop_size",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "resize_method",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "edge_fill",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "batch_mode",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "bbox_threshold",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "multiple_of",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "on_empty_mask",
+          "type": "COMBO",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "display_name": "cropped_image",
+          "type": "IMAGE"
+        },
+        {
+          "display_name": "cropped_mask",
+          "type": "MASK"
+        },
+        {
+          "display_name": "stitch",
+          "type": "GDH_STITCH"
+        },
+        {
+          "display_name": "preview",
+          "type": "IMAGE"
+        }
+      ]
+    },
+    "GDH_InpaintStitch": {
+      "category": "GDH/Inpaint",
+      "is_dev_only": false,
+      "is_deprecated": false,
+      "inputs": [
+        {
+          "id": "image",
+          "type": "IMAGE",
+          "optional": false
+        },
+        {
+          "id": "stitch",
+          "type": "GDH_STITCH",
+          "optional": false
+        }
+      ],
+      "outputs": [
+        {
+          "display_name": "image",
+          "type": "IMAGE"
+        },
+        {
+          "display_name": "mask",
+          "type": "MASK"
+        }
+      ]
     }
   }
 }
