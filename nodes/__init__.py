@@ -6,7 +6,7 @@ from .loader_nodes import GDHSDXLLoader
 from .mask_nodes import GDHMaskPrep
 from .prompt_nodes import GDHSDXLPrompt
 from .sampler_nodes import GDHSDXLKSampler
-from .segmentation_nodes import GDHSubjectSegmenter
+from .segmentation_nodes import GDHSubjectSegmenter, GDHSubjectSegmenterV2
 
 ALL_NODES = [
     GDHExampleInvert,
@@ -16,4 +16,5 @@ ALL_NODES = [
     GDHMaskPrep,
     GDHImageLoader,
     GDHSubjectSegmenter,
+    GDHSubjectSegmenterV2,
 ]
