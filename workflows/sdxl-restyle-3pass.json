@@ -77,7 +77,9 @@
           "type": "IMAGE",
           "links": [
             1,
-            2
+            2,
+            19,
+            32
           ]
         },
         {
@@ -405,7 +407,7 @@
         "neon cyberpunk alleyway at night, wet pavement reflections, cinematic lighting",
         "",
         "",
-        "Photorealistic",
+        "Photo",
         "",
         "Standard",
         "1024x1024 (1:1 Square)",
@@ -822,7 +824,7 @@
         "sleek tactical leather jacket, tailored fit, realistic fabric folds",
         "",
         "",
-        "Photorealistic",
+        "Photo",
         "",
         "Standard",
         "1024x1024 (1:1 Square)",
@@ -1239,7 +1241,7 @@
         "liquid chrome metallic tendrils, sculpted silver hair, specular highlights",
         "",
         "",
-        "Photorealistic",
+        "Photo",
         "",
         "Standard",
         "1024x1024 (1:1 Square)",
@@ -1634,7 +1636,7 @@
     ],
     [
       19,
-      9,
+      2,
       0,
       10,
       0,
@@ -1738,8 +1740,8 @@
     ],
     [
       32,
-      12,
-      1,
+      2,
+      0,
       14,
       4,
       "MASK"
