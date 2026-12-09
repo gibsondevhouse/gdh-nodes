@@ -82,7 +82,7 @@ Stages 01–03 predate this roadmap; Stage 04 is the first Level 1 stage. Last u
      - `face_hair_mask` (combined face + hair protection mask)
      - `preview` (color-coded overlay `IMAGE` for instant visual verification)
    - **Forward compatibility:** Exposes a V3 `DynamicCombo` for the segmentation backend so Level 2/future matting upgrades never break saved Level 1 workflows.
-4. **Stage 07 — `GDH_InpaintCrop` + `GDH_InpaintStitch`** (`GDH/Inpaint`) ([GDH-8](https://linear.app/gdh-nodes/issue/GDH-8/stage-07-gdh-inpaintcrop-and-gdh-inpaintstitch-full-canvas-and-crop))
+4. **Stage 07 — `GDH_InpaintCrop` + `GDH_InpaintStitch`** (`GDH/Inpaint`) — **Implemented on `stage/07-inpaint-crop-stitch` (live ComfyUI check pending)** · docs: [inpaint-crop-stitch.md](inpaint-crop-stitch.md) · workflow: [inpaint-crop-stitch-basic.json](../workflows/inpaint-crop-stitch-basic.json) ([GDH-8](https://linear.app/gdh-nodes/issue/GDH-8/stage-07-gdh-inpaintcrop-and-gdh-inpaintstitch-full-canvas-and-crop))
    - **Replaces:** `InpaintCropAndStitch` / manual `ImageCrop` + `ImageCompositeMasked` chains.
    - **Role:** Composable crop-to-mask and stitch-back pair. Owns context padding and stitching only; mask shape (grow, feather) stays in `GDH_MaskPrep`, so Stage 07 gets no grow or blend knobs:
      - **`Full Canvas` mode** for Step 1 (Background Swap) where the entire scene must regenerate around all people.

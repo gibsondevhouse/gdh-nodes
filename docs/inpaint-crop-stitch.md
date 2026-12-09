@@ -3,7 +3,7 @@
 `GDH_InpaintCrop` and `GDH_InpaintStitch` — category `GDH/Inpaint`
 
 > [!NOTE]
-> Status: **design, awaiting approval. No code yet.** Tracked by [GDH-8](https://linear.app/gdh-nodes/issue/GDH-8). Input IDs, types, defaults and order below become permanent once `node-manifest.json` locks.
+> Status: **Implemented (core, V3 nodes, unit tests). Live ComfyUI verification pending.** Tracked by [GDH-8](https://linear.app/gdh-nodes/issue/GDH-8). Input IDs, types, defaults and order below are locked in `node-manifest.json`.
 
 ## The job
 
@@ -80,7 +80,7 @@ No blend, grow or color knobs on purpose. The paste alpha is the mask exactly as
 
 1. Check that `image` matches the crop size and batch. Same shape ratio but another size (a sampler upscale): resized with a warning. Different shape: error naming both sizes and the fix.
 2. Scale the result back to the box size (area averaging down, `lanczos` up), cut off any edge padding.
-3. Blend into the original: `out = original * (1 - m) + result * m`, where `m` is the mask resized to the box. Outside the mask the original is untouched. RGBA photos keep their alpha untouched.
+3. Blend into the original: `out = original * (1 - m) + result * m`, where `m` is the full-resolution mask sliced to the box. Outside the mask the original is untouched. RGBA photos keep their alpha untouched.
 4. Nothing is changed in place. The stitch payload holds references to the cached photo and mask, never copies that get edited.
 
 Because the paste uses the mask as alpha, `GDH_MaskPrep`'s `feather_mode = outward` gives a seam that fades away from the repainted area, and `protect_mask` keeps faces exactly original. If you see a hard seam, raise the Mask Prep `feather`, not anything here.

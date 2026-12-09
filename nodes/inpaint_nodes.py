@@ -71,13 +71,16 @@ class GDHInpaintCrop(io.ComfyNode):
                     min=0,
                     max=400,
                     step=5,
-                    tooltip="Extra surroundings on every side as a percent of the mask box size (ignored in Full Canvas).",
+                    tooltip="Extra surroundings on every side as a percent of the mask (or mask + context_mask) box size. Ignored in Full Canvas.",
                 ),
                 io.Combo.Input(
                     "target_size",
                     options=list(TARGET_SIZES),
                     default=DEFAULT_TARGET_SIZE,
-                    tooltip="SDXL (auto) picks the closest SDXL bucket. Keep size rounds to multiple_of without rescaling.",
+                    tooltip=(
+                        "SDXL (auto) picks the closest SDXL bucket in Crop & Stitch, or ~1 MP keeping "
+                        "shape in Full Canvas. Keep size rounds to multiple_of without rescaling."
+                    ),
                 ),
                 io.Mask.Input(
                     "context_mask",
@@ -112,7 +115,10 @@ class GDHInpaintCrop(io.ComfyNode):
                     options=list(BATCH_MODES),
                     default=DEFAULT_BATCH_MODE,
                     advanced=True,
-                    tooltip="per image crops each frame around its own mask; shared box uses one union box across the batch.",
+                    tooltip=(
+                        "per image crops each frame around its own mask; shared box uses one union "
+                        "box across the batch (forced when target_size is Keep size)."
+                    ),
                 ),
                 io.Float.Input(
                     "bbox_threshold",
