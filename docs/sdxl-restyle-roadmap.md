@@ -53,7 +53,8 @@ flowchart TD
 | 05 | `GDH_MaskPrep` | Shipped ([PR #6](https://github.com/gibsondevhouse/gdh-nodes/pull/6)) |
 | 05b | `GDH_ImageLoader` | Shipped ([PR #7](https://github.com/gibsondevhouse/gdh-nodes/pull/7)) |
 | 06 | `GDH_SubjectSegmenter` | Shipped ([PR #8](https://github.com/gibsondevhouse/gdh-nodes/pull/8)); better models tracked in GDH-59 |
-| 07–15 | See below | Planned |
+| 07 | `GDH_InpaintCrop` + `GDH_InpaintStitch` | Design awaiting approval ([inpaint-crop-stitch.md](inpaint-crop-stitch.md)) |
+| 08–15 | See below | Planned |
 
 Stages 01–03 predate this roadmap; Stage 04 is the first Level 1 stage. Last updated 2026-12-07.
 
