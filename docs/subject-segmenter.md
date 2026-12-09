@@ -75,7 +75,7 @@ Clothes never include face, hair or hands, because every pixel belongs to exactl
 
 ## Outputs (order is permanent)
 
-`person`, `background`, `clothes`, `face`, `hair`, `skin`, `eyes`, `face_hair`, `selected` (all `MASK` `[B, H, W]`, `float32` `0..1`) and `preview` (`IMAGE` `[B, H, W, 3]`).
+`person`, `background`, `clothes`, `face`, `hair`, `skin`, `eyes`, `selected` (all `MASK` `[B, H, W]`, `float32` `0..1`) and `preview` (`IMAGE` `[B, H, W, 3]`). *(Use `face` + `hair` via `selected` or `GDH_MaskPrep` if you need them combined; the legacy `face_hair` output is only kept on the deprecated `GDH_SubjectSegmenter` V1 schema, which auto-upgrades to `GDH_SubjectSegmenterV2`.)*
 
 Contract for Mask Prep (settles GDH-25): `person` and `background` are soft (`background` is exactly `1 - person`); the part masks are near-binary with a thin soft edge. All people in a frame are merged into one mask. Per-person masks, if ever added, come as a new last output. Mask Prep needs no input change.
 

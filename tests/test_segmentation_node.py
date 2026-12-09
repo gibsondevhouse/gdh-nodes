@@ -13,7 +13,10 @@ load_gdh_package()
 
 from gdh_nodes.core import segmentation as seg  # noqa: E402
 from gdh_nodes.nodes import ALL_NODES  # noqa: E402
-from gdh_nodes.nodes.segmentation_nodes import GDHSubjectSegmenter  # noqa: E402
+from gdh_nodes.nodes.segmentation_nodes import (  # noqa: E402
+    GDHSubjectSegmenter,
+    GDHSubjectSegmenterV2,
+)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -23,8 +26,10 @@ INPUT_IDS = [
     "include_hair", "include_skin", "include_eyes",
     "threshold", "analysis_long_edge", "preview_opacity", "keep_loaded",
 ]
-OUTPUT_NAMES = ["person", "background", "clothes", "face", "hair", "skin", "eyes",
-                "face_hair", "selected", "preview"]
+OUTPUT_NAMES_V1 = ["person", "background", "clothes", "face", "hair", "skin", "eyes",
+                   "face_hair", "selected", "preview"]
+OUTPUT_NAMES_V2 = ["person", "background", "clothes", "face", "hair", "skin", "eyes",
+                   "selected", "preview"]
 
 
 def _input(schema, input_id):
@@ -46,11 +51,17 @@ def _fake_segment(image, model_name, long_edge, keep_loaded):
 class TestSchema(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.schema = GDHSubjectSegmenter.GET_SCHEMA()
+        cls.schema = GDHSubjectSegmenterV2.GET_SCHEMA()
+        cls.schema_v1 = GDHSubjectSegmenter.GET_SCHEMA()
 
     def test_registered_and_identity(self):
+        self.assertIn(GDHSubjectSegmenterV2, ALL_NODES)
         self.assertIn(GDHSubjectSegmenter, ALL_NODES)
-        self.assertEqual(self.schema.node_id, "GDH_SubjectSegmenter")
+        self.assertEqual(self.schema.node_id, "GDH_SubjectSegmenterV2")
+        self.assertEqual(self.schema.display_name, "GDH Subject Segmenter")
+        self.assertFalse(self.schema.is_deprecated)
+        self.assertEqual(self.schema_v1.node_id, "GDH_SubjectSegmenter")
+        self.assertTrue(self.schema_v1.is_deprecated)
         self.assertEqual(self.schema.category, "GDH/Masking")
         self.assertTrue(self.schema.description)
         self.assertFalse(self.schema.is_output_node)
@@ -80,18 +91,24 @@ class TestSchema(unittest.TestCase):
             self.assertTrue(item.tooltip, item.id)
 
     def test_outputs(self):
-        self.assertEqual([o.display_name for o in self.schema.outputs], OUTPUT_NAMES)
-        self.assertEqual([o.get_io_type() for o in self.schema.outputs], ["MASK"] * 9 + ["IMAGE"])
+        self.assertEqual([o.display_name for o in self.schema.outputs], OUTPUT_NAMES_V2)
+        self.assertEqual([o.get_io_type() for o in self.schema.outputs], ["MASK"] * 8 + ["IMAGE"])
+        self.assertEqual([o.display_name for o in self.schema_v1.outputs], OUTPUT_NAMES_V1)
+        self.assertEqual([o.get_io_type() for o in self.schema_v1.outputs], ["MASK"] * 9 + ["IMAGE"])
 
     def test_manifest_locks_the_node(self):
         manifest = json.loads((REPO_ROOT / "node-manifest.json").read_text(encoding="utf-8"))
-        entry = manifest["nodes"]["GDH_SubjectSegmenter"]
-        self.assertEqual([i["id"] for i in entry["inputs"]], INPUT_IDS)
-        self.assertEqual([o["display_name"] for o in entry["outputs"]], OUTPUT_NAMES)
+        for node_id, expected_outputs in (
+            ("GDH_SubjectSegmenter", OUTPUT_NAMES_V1),
+            ("GDH_SubjectSegmenterV2", OUTPUT_NAMES_V2),
+        ):
+            entry = manifest["nodes"][node_id]
+            self.assertEqual([i["id"] for i in entry["inputs"]], INPUT_IDS)
+            self.assertEqual([o["display_name"] for o in entry["outputs"]], expected_outputs)
 
 
 class TestExecute(unittest.TestCase):
-    def _run(self, **kwargs):
+    def _run(self, node_cls=GDHSubjectSegmenterV2, **kwargs):
         args = dict(
             image=torch.rand(2, 32, 48, 3), parsing_model="toy",
             include_person=True, include_background=True, include_clothes=True,
@@ -100,15 +117,19 @@ class TestExecute(unittest.TestCase):
         )
         args.update(kwargs)
         with patch("gdh_nodes.nodes.segmentation_nodes.segment", side_effect=_fake_segment):
-            return GDHSubjectSegmenter.execute(**args).args
+            return node_cls.execute(**args).args
 
-    def test_returns_ten_outputs_with_right_shapes(self):
+    def test_returns_nine_outputs_with_right_shapes(self):
         out = self._run()
-        self.assertEqual(len(out), 10)
-        for mask in out[:9]:
+        self.assertEqual(len(out), 9)
+        for mask in out[:8]:
             self.assertEqual(mask.shape, (2, 32, 48))
             self.assertEqual(mask.dtype, torch.float32)
-        self.assertEqual(out[9].shape, (2, 32, 48, 3))
+        self.assertEqual(out[8].shape, (2, 32, 48, 3))
+
+    def test_deprecated_v1_still_returns_ten_outputs(self):
+        out = self._run(node_cls=GDHSubjectSegmenter)
+        self.assertEqual(len(out), 10)
 
     def test_unticked_output_is_empty(self):
         out = self._run(include_clothes=False)
