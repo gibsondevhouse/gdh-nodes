@@ -360,16 +360,20 @@ def _compute_crop_box(
     target_size: str,
     multiple_of: int,
 ) -> tuple[tuple[int, int, int, int], tuple[int, int, int, int], tuple[int, int]]:
-    """Expand ``raw_box`` by context/min_crop_size/aspect ratio and fit inside image."""
+    """Expand ``raw_box`` by context/min_crop_size/aspect ratio and fit inside image.
+
+    Context expansion is clamped to the photo dimensions so large masks with high
+    ``context`` never spill into synthetic edge-fill streaks.
+    """
     x0, y0, x1, y1 = raw_box
     bw = x1 - x0
     bh = y1 - y0
     pad_x = round(bw * (context / 100.0))
     pad_y = round(bh * (context / 100.0))
-    x0 -= pad_x
-    x1 += pad_x
-    y0 -= pad_y
-    y1 += pad_y
+    x0 = max(0, x0 - pad_x)
+    x1 = min(img_w, x1 + pad_x)
+    y0 = max(0, y0 - pad_y)
+    y1 = min(img_h, y1 + pad_y)
 
     x0, y0, x1, y1 = _expand_symmetrically(x0, y0, x1, y1, min_crop_size, min_crop_size)
     bw = x1 - x0
@@ -386,10 +390,17 @@ def _compute_crop_box(
         box_ar = bw / bh
         if box_ar < target_ar:
             new_bw = max(bw, int(math.ceil(bh * target_ar)))
-            x0, y0, x1, y1 = _expand_symmetrically(x0, y0, x1, y1, new_bw, bh)
+            if new_bw <= img_w or img_w < min_crop_size:
+                x0, y0, x1, y1 = _expand_symmetrically(x0, y0, x1, y1, new_bw, bh)
+            else:
+                # Widening past img_w would force synthetic edge streaks; use full width instead
+                x0, x1 = 0, img_w
         elif box_ar > target_ar:
             new_bh = max(bh, int(math.ceil(bw / target_ar)))
-            x0, y0, x1, y1 = _expand_symmetrically(x0, y0, x1, y1, bw, new_bh)
+            if new_bh <= img_h or img_h < min_crop_size:
+                x0, y0, x1, y1 = _expand_symmetrically(x0, y0, x1, y1, bw, new_bh)
+            else:
+                y0, y1 = 0, img_h
 
     crop_box, edge_pad = _fit_box_to_image(x0, y0, x1, y1, img_w, img_h)
     return crop_box, edge_pad, (tw, th)

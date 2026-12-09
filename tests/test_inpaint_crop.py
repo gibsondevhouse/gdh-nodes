@@ -73,6 +73,12 @@ class TestCropForInpaint(unittest.TestCase):
         self.assertGreaterEqual(x1 - x0, 400)
         self.assertGreaterEqual(y1 - y0, 400)
 
+    def test_large_context_clamps_to_photo_without_edge_streaks(self):
+        img = torch.rand((1, 1000, 1500, 3), dtype=torch.float32)
+        torso = _rect_mask(1, 1000, 1500, 300, 950, 350, 1150)
+        _, _, stitch, _ = crop_for_inpaint(img, torso, context=50, min_crop_size=384)
+        self.assertEqual(stitch["frames"][0]["pad"], (0, 0, 0, 0))
+
     def test_edge_mask_shifts_and_oversized_box_pads(self):
         img = torch.ones((1, 300, 300, 3), dtype=torch.float32) * 0.5
         msk = _rect_mask(1, 300, 300, 0, 250, 0, 250)
