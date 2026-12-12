@@ -444,6 +444,17 @@ test("resizeNode preserves widened width and expands narrow nodes to minWidth", 
     assert.equal(narrow.size[0], 320);
 });
 
+test("refreshNode keeps a saved height on load but still fits a new node", () => {
+    const node = makeNode({ count: 1 });
+    setupNode(node);
+    const fitted = node.size[1];
+    node.size = [400, fitted + 300];
+    refreshNode(node, { keepHeight: true });
+    assert.equal(node.size[1], fitted + 300);
+    refreshNode(node);
+    assert.equal(node.size[1], fitted);
+});
+
 test("mirrorSlotStrength skips redundant writes when target already matches", () => {
     const node = makeNode({ count: 1 });
     setupNode(node);
