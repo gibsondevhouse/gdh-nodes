@@ -31,7 +31,8 @@ Example: [workflows/tiled-finish-basic.json](../workflows/tiled-finish-basic.jso
 
 ## How tiles are chosen
 
-Tiles may grow by up to 1/8 over `tile_size` so the image does not need an extra row or column.
+Tiles are fitted to the image, so they can be smaller than `tile_size`, or up to 1/8 larger when
+that saves a row or column. 832x1216 at 2x is six 896 px tiles.
 1024 to 2048 is four tiles of 1088 with 128 px shared. Each tile gets `seed` plus its number, and
 tiles blend across the whole shared band.
 
