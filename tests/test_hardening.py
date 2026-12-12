@@ -285,5 +285,34 @@ class TestTooltipsSayTheTruth(unittest.TestCase):
         self.assertIn("start_at_step", tip(GDHSDXLKSampler, "latent_image"))
         self.assertIn("ControlNet", tip(GDHRegionDetail, "positive"))
 
+
+class TestResultsShownOnNode(unittest.TestCase):
+    def test_region_detail_report_and_segmenter_preview_are_shown(self):
+        from gdh_nodes.core import segmentation as seg
+        from gdh_nodes.nodes import segmentation_nodes
+        from gdh_nodes.nodes.detail_nodes import GDHRegionDetail
+
+        out = GDHRegionDetail.execute(
+            image=torch.zeros(1, 16, 16, 3), seed=0, steps=1, cfg=1.0, sampler_name="euler",
+            scheduler="normal", grow=0, feather=0, face_on=True,
+        )
+        self.assertIn("face", out.ui.as_dict()["text"][0])
+
+        roles = {r: torch.zeros(1, 8, 8) for r in ("person", *seg.PART_ROLES, seg.MOUTH_ROLE)}
+        node = segmentation_nodes.GDHSubjectSegmenterV2
+        shown = []
+        kwargs = dict(
+            image=torch.zeros(1, 8, 8, 3), parsing_model="m", include_person=True,
+            include_background=False, include_clothes=False, include_face=False,
+            include_hair=False, include_skin=False, include_eyes=False, threshold=0.5,
+            analysis_long_edge=768, preview_opacity=0.45, keep_loaded=False,
+        )
+        with mock.patch.object(segmentation_nodes, "segment", lambda *a: (roles, [])), \
+                mock.patch.object(node, "hidden", object(), create=True), \
+                mock.patch.object(segmentation_nodes.ui, "PreviewImage",
+                                  lambda image, cls=None: shown.append(tuple(image.shape)) or {"images": []}):
+            node.execute(**kwargs)
+        self.assertEqual(shown, [(1, 8, 8, 3)])
+
 if __name__ == "__main__":
     unittest.main()
