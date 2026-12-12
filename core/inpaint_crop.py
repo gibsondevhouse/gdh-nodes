@@ -568,7 +568,7 @@ def crop_for_inpaint(
         padded_img = _pad_nchw(sub_img, edge_pad, edge_fill, is_mask=False)
         padded_msk = _pad_nchw(sub_msk, edge_pad, edge_fill, is_mask=True)
 
-        scaled_img = resize_nchw(padded_img, out_h, out_w, method=resize_method)
+        scaled_img = resize_nchw(padded_img, out_h, out_w, method=resize_method).clamp(0.0, 1.0)
         scaled_msk = resize_nchw(padded_msk, out_h, out_w, method="bilinear").clamp(0.0, 1.0)
 
         cropped_imgs.append(scaled_img.permute(0, 2, 3, 1).squeeze(0))
