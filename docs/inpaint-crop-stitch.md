@@ -73,7 +73,7 @@ No blend, grow or color knobs on purpose. The paste alpha is the mask exactly as
 2. **Fit the shape.** Pick the SDXL bucket closest to the box's aspect ratio and widen the box (never squash it) to that ratio. Enforce `min_crop_size`.
 3. **Fit the photo.** Shift the box inside the photo. If it is still larger than the photo on one side, the missing strip is filled with `edge_fill` and recorded as padding, so it is cut off again at stitch time.
 4. **Scale.** Resize to the bucket size (or `Keep size`, rounded to `multiple_of`).
-5. **`Full Canvas`.** The box is the whole photo. It is scaled to about 1 MP keeping its shape, with sides rounded to `multiple_of` (a stretch of up to about 3%, the same rule as the Image Loader). If the photo already is that size, nothing is resized.
+5. **`Full Canvas`.** The box is the whole photo. It is scaled to about 1 MP keeping its shape, with sides rounded to `multiple_of` (usually a stretch of under 4%, the same rule as the Image Loader). If the photo already is that size, nothing is resized.
 6. **Batches.** `B >= 1`. A single mask or image broadcasts against a larger batch. Two different `B > 1` raise an error naming both.
 
 ## How the stitch works
@@ -81,7 +81,7 @@ No blend, grow or color knobs on purpose. The paste alpha is the mask exactly as
 1. Check that `image` matches the crop size and batch. Same shape ratio but another size (a sampler upscale): resized with a warning. Different shape: error naming both sizes and the fix.
 2. Scale the result back to the box size (area averaging down, `lanczos` up), cut off any edge padding.
 3. Blend into the original: `out = original * (1 - m) + result * m`, where `m` is the full-resolution mask sliced to the box. Outside the mask the original is untouched. RGBA photos keep their alpha untouched.
-4. Nothing is changed in place. The stitch payload holds references to the cached photo and mask, never copies that get edited.
+4. Nothing is changed in place. The stitch payload keeps its own normalized copy of the photo, plus the mask.
 
 Because the paste uses the mask as alpha, `GDH_MaskPrep`'s `feather_mode = outward` gives a seam that fades away from the repainted area, and `protect_mask` keeps faces exactly original. If you see a hard seam, raise the Mask Prep `feather`, not anything here.
 
@@ -117,7 +117,7 @@ Wire `preview` to `Preview Image` while tuning `context`. The outline is the exa
 - Hidden or unused optional inputs (`context_mask`) never block.
 - No new dependencies. Pure PyTorch (`torch.nn.functional.interpolate`), runs on the device of the inputs.
 - Works without JavaScript. Pure V3, API and headless safe.
-- The payload carries a `version` field, so a later Stitch can read an older Crop's payload.
+- The payload carries a `version` field; Stitch refuses a payload from a different version.
 
 ## Design levels
 
