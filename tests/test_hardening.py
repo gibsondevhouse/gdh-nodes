@@ -187,5 +187,19 @@ class TestInvertDeprecated(unittest.TestCase):
         self.assertTrue(GDHExampleInvert.GET_SCHEMA().is_deprecated)
         self.assertTrue(GDHSubjectSegmenter.GET_SCHEMA().is_deprecated)
 
+
+class TestLanczosTaps(unittest.TestCase):
+    def test_lanczos_resamples_tap_by_tap_with_the_same_result(self):
+        from gdh_nodes.core import inpaint_crop as ic
+
+        x = torch.rand(2, 3, 20, 30)
+        out = ic.resize_nchw(x, 50, 45, "lanczos")
+        idx_h, w_h = ic._lanczos_1d_weights(20, 50, x.device, x.dtype)
+        tmp = (x[:, :, idx_h, :] * w_h.view(1, 1, 50, -1, 1)).sum(dim=3)
+        idx_w, w_w = ic._lanczos_1d_weights(30, 45, x.device, x.dtype)
+        whole = (tmp[:, :, :, idx_w] * w_w.view(1, 1, 1, 45, -1)).sum(dim=4)
+        torch.testing.assert_close(out, whole, atol=1e-5, rtol=0)
+        self.assertTrue(callable(ic._weighted_taps))
+
 if __name__ == "__main__":
     unittest.main()
