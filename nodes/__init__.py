@@ -2,6 +2,7 @@
 
 from .example_nodes import GDHExampleInvert
 from .image_nodes import GDHImageLoader
+from .inpaint_nodes import GDHInpaintCrop, GDHInpaintStitch
 from .loader_nodes import GDHSDXLLoader
 from .mask_nodes import GDHMaskPrep
 from .prompt_nodes import GDHSDXLPrompt
@@ -17,4 +18,6 @@ ALL_NODES = [
     GDHImageLoader,
     GDHSubjectSegmenter,
     GDHSubjectSegmenterV2,
+    GDHInpaintCrop,
+    GDHInpaintStitch,
 ]
