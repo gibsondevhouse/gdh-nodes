@@ -86,5 +86,18 @@ class TestParserUnload(unittest.TestCase):
         self.assertNotIn("m", seg._model_cache)
         self.assertIn((("cpu",), {}), model.moves)
 
+
+class TestCropInRange(unittest.TestCase):
+    def test_lanczos_upscale_stays_in_0_1(self):
+        from gdh_nodes.core.inpaint_crop import crop_for_inpaint
+
+        image = torch.zeros(1, 64, 64, 3)
+        image[:, :, 32:] = 1.0
+        mask = torch.zeros(1, 64, 64)
+        mask[:, 16:48, 16:48] = 1.0
+        cropped = crop_for_inpaint(image, mask)[0]
+        self.assertGreaterEqual(float(cropped.min()), 0.0)
+        self.assertLessEqual(float(cropped.max()), 1.0)
+
 if __name__ == "__main__":
     unittest.main()
