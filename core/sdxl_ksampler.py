@@ -221,5 +221,6 @@ def validate_sampling_params(
         raise ValueError(
             f"GDH SDXL KSampler: no steps would run. start_at_step is {start_at_step} but sampling "
             f"stops at step {stop} (steps={steps}, end_at_step={end_at_step}). "
-            "Raise steps or lower start_at_step."
+            + ("Raise end_at_step above start_at_step." if end_at_step <= start_at_step
+               else "Raise steps or lower start_at_step.")
         )
