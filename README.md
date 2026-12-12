@@ -78,7 +78,7 @@ See [docs/subject-segmenter.md](docs/subject-segmenter.md) for the output contra
 Redraw only the masked part of a photo at an SDXL size, then paste it back into the untouched original.
 
 - **Crop & Stitch or Full Canvas:** one combo, same wiring.
-- **Status:** unit tested; not yet verified in a live ComfyUI run.
+- **Status:** unit tested and run in ComfyUI through the API (2026-12-12).
 
 See [docs/inpaint-crop-stitch.md](docs/inpaint-crop-stitch.md).
 

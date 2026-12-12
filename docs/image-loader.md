@@ -5,7 +5,7 @@
 Loads one photo from ComfyUI's `input`, `temp` or `output` folder and hands the rest of the pack a clean starting point: rotated upright, an RGB image, a mask that always matches the image size, the width and height, the filename, and an optional SDXL-sized copy with the original kept for paste-back.
 
 > [!NOTE]
-> Status: **approved 2026-12-07, built; live ComfyUI verification pending** ([GDH-57](https://linear.app/gdh-nodes/issue/GDH-57)). Input and output IDs and order below become permanent once `node-manifest.json` locks.
+> Status: **approved 2026-12-07, built; run verified in ComfyUI 0.48.2 through the API on 2026-12-12; the MaskEditor and canvas steps are still to be checked by hand** ([GDH-57](https://linear.app/gdh-nodes/issue/GDH-57)). Input and output IDs and order below become permanent once `node-manifest.json` locks.
 
 ## Why this node exists (and what core already does)
 
