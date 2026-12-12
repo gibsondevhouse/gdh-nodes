@@ -89,6 +89,12 @@ The upscale model and an upscale-only prompt in one node, wired straight into GD
 
 See [docs/upscale-loader.md](docs/upscale-loader.md).
 
+### GDH Region Detail (`GDH_RegionDetail`, `GDH/Image`)
+
+Redraw face, hair, eyes or clothes at full SDXL size, each with its own prompt, before upscaling.
+
+See [docs/region-detail.md](docs/region-detail.md).
+
 ## Installation
 
 1. Clone this repository into your ComfyUI `custom_nodes` directory:
