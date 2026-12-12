@@ -69,7 +69,7 @@ class TestNode(unittest.TestCase):
                 **_settings(hair_mask=_mask(), face_mask=_mask(), face_prompt=" pores ",
                             face_strength=0.25),
             )
-        self.assertEqual(calls, [(1, "base", 0.4, 1), (2, "cond:pores", 0.25, 1)])
+        self.assertEqual(calls, [(2, "base", 0.4, 1), (3, "cond:pores", 0.25, 1)])
         self.assertIn("face: redrawn", output.args[2])
 
     def test_lazy_skips_checkpoint_when_nothing_runs(self):

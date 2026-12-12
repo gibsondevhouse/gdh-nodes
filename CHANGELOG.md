@@ -6,6 +6,10 @@ No version has been tagged yet; `pyproject.toml` reads `0.1.0`.
 
 ## Unreleased
 
+### Stage 19: `GDH_RegionDetail` (2026-12-12)
+
+- **Added** `GDH_RegionDetail` (`GDH/Image`): masked detail pass for clothes, hair, face and eyes, each with its own switch, mask, prompt and strength. Docs: [docs/region-detail.md](docs/region-detail.md).
+
 ### Stage 18: `GDH_UpscaleLoader` (2026-12-12)
 
 - **Added** `GDH_UpscaleLoader` (`GDH/Loaders`): upscale model plus positive and negative prompts used only by the tiled redraw, with an optional `base_text`. Docs: [docs/upscale-loader.md](docs/upscale-loader.md).

@@ -42,8 +42,16 @@ def _frame_mask(mask: torch.Tensor, frame: int) -> torch.Tensor:
     return mask[frame if mask.shape[0] > 1 else 0 :][:1]
 
 
+def job_seed_offset(job: Job) -> int:
+    """Fixed per image and part, so switching one part off leaves the others' results alone."""
+    return job.frame * len(PARTS) + PARTS.index(job.part)
+
+
 def plan_jobs(
-    batch: int, on: dict[str, bool], masks: dict[str, torch.Tensor | None]
+    batch: int,
+    on: dict[str, bool],
+    masks: dict[str, torch.Tensor | None],
+    size: tuple[int, int] | None = None,
 ) -> tuple[list[Job], dict[str, torch.Tensor], list[str]]:
     """Decide what runs. Returns ``(jobs, normalized_masks, report_lines)``."""
     ready: dict[str, torch.Tensor] = {}
@@ -62,6 +70,13 @@ def plan_jobs(
                 f"{part}_mask: has {mask.shape[0]} frames but image has {batch}. "
                 "Wire the mask made from this image."
             )
+        if size is not None and float(mask.max()) > _PRESENT:
+            image_aspect = size[1] / size[0]
+            if abs(mask.shape[2] / mask.shape[1] - image_aspect) / image_aspect > 0.05:
+                raise ValueError(
+                    f"{part}_mask: its shape {mask.shape[2]}x{mask.shape[1]} does not match the "
+                    f"image {size[1]}x{size[0]}. Wire the mask made from this image."
+                )
         ready[part] = mask
 
     jobs: list[Job] = []
