@@ -234,5 +234,28 @@ class TestRoleMapsAreHalf(unittest.TestCase):
         )
         self.assertEqual({t.dtype for t in roles.values()}, {torch.float16})
 
+
+class TestParserAsksForRoom(unittest.TestCase):
+    def test_comfy_is_asked_to_free_memory_before_the_gpu_move(self):
+        import comfy.model_management as mm
+
+        from gdh_nodes.core import segmentation as seg
+
+        seg.clear_caches()
+        self.addCleanup(seg.clear_caches)
+        order = []
+
+        class Model:
+            def to(self, *args, **kwargs):
+                order.append("move")
+                return self
+
+        seg._model_cache["m"] = (Model(), {})
+        with mock.patch.object(seg, "_torch_device", lambda: torch.device("cuda")), \
+                mock.patch.object(mm, "module_size", lambda model: 10), \
+                mock.patch.object(mm, "free_memory", lambda *a, **k: order.append("free")):
+            seg.load_parser("m", True)
+        self.assertEqual(order, ["free", "move"])
+
 if __name__ == "__main__":
     unittest.main()
