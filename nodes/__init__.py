@@ -9,6 +9,7 @@ from .mask_nodes import GDHMaskPrep
 from .prompt_nodes import GDHSDXLPrompt
 from .sampler_nodes import GDHSDXLKSampler
 from .segmentation_nodes import GDHSubjectSegmenter, GDHSubjectSegmenterV2
+from .upscale_nodes import GDHUpscaleLoader
 
 ALL_NODES = [
     GDHExampleInvert,
@@ -22,4 +23,5 @@ ALL_NODES = [
     GDHInpaintCrop,
     GDHInpaintStitch,
     GDHTiledFinish,
+    GDHUpscaleLoader,
 ]
