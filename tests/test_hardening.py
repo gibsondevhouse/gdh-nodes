@@ -3,6 +3,8 @@
 import logging
 import os
 import tempfile
+import json
+from pathlib import Path
 import unittest
 from unittest import mock
 
@@ -331,6 +333,24 @@ class TestLoaderFollowsComfyDtype(unittest.TestCase):
                     mock.patch.object(mm, "intermediate_dtype", lambda: torch.float16):
                 out = image_nodes.GDHImageLoader.execute(image="a.png").args
         self.assertEqual({out[0].dtype, out[1].dtype, out[5].dtype}, {torch.float16})
+
+class TestExamplesAndMessagesAgree(unittest.TestCase):
+    def test_example_workflows_keep_the_fixed_seed(self):
+        root = Path(__file__).resolve().parent.parent / "workflows"
+        for name, node_type in (("tiled-finish-basic", "GDH_TiledFinish"), ("region-detail-basic", "GDH_RegionDetail")):
+            data = json.loads((root / f"{name}.json").read_text(encoding="utf-8"))
+            for node in data["nodes"]:
+                if node["type"] == node_type:
+                    self.assertNotIn("randomize", json.dumps(node), name)
+
+    def test_zero_step_error_says_which_setting_to_change(self):
+        from gdh_nodes.core.sdxl_ksampler import validate_sampling_params as check
+
+        with self.assertRaisesRegex(ValueError, "Raise end_at_step"):
+            check(steps=30, cfg=5.0, start_at_step=20, end_at_step=10)
+        with self.assertRaisesRegex(ValueError, "Raise steps or lower start_at_step"):
+            check(steps=20, cfg=5.0, start_at_step=20, end_at_step=10000)
+
 
 if __name__ == "__main__":
     unittest.main()
