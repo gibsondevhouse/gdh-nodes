@@ -1,0 +1,39 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # Windows, so scripts/test.ps1 runs exactly as it does locally.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: pack
+      - uses: actions/checkout@v4
+        with:
+          repository: Comfy-Org/ComfyUI
+          ref: v0.48.2
+          path: comfyui
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: comfyui/requirements.txt
+      - name: Install ComfyUI's dependencies (CPU torch)
+        run: |
+          python -m pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r comfyui/requirements.txt
+      - name: Tests, lint and manifest check
+        shell: pwsh
+        run: |
+          $env:COMFYUI_CORE = Join-Path $env:GITHUB_WORKSPACE "comfyui"
+          $env:COMFYUI_PYTHON = (Get-Command python).Source
+          ./pack/scripts/test.ps1
