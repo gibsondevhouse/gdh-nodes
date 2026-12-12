@@ -735,7 +735,7 @@
       ],
       "widgets_values": [
         1,
-        "randomize",
+        "fixed",
         20,
         5,
         "dpmpp_2m",
@@ -757,7 +757,7 @@
       ],
       "widgets_values_named": {
         "seed": 1,
-        "control_after_generate": "randomize",
+        "control_after_generate": "fixed",
         "steps": 20,
         "cfg": 5,
         "sampler_name": "dpmpp_2m",

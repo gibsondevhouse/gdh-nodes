@@ -18,6 +18,13 @@ from ..core.image_loader import (
 )
 
 
+def _to_intermediate(tensor):
+    """Follow ComfyUI's intermediate device and dtype, as core Load Image does."""
+    import comfy.model_management as mm
+
+    return tensor.to(device=mm.intermediate_device(), dtype=mm.intermediate_dtype())
+
+
 def _allowed_dirs() -> list[str]:
     """Folders an image may be read from (the same three ComfyUI's own loader uses)."""
     return [
@@ -164,11 +171,12 @@ class GDHImageLoader(io.ComfyNode):
             multiple_of=multiple_of,
             allowed_dirs=_allowed_dirs(),
         )
+        place = _to_intermediate
         return io.NodeOutput(
-            loaded.image,
-            loaded.mask,
+            place(loaded.image),
+            place(loaded.mask),
             loaded.width,
             loaded.height,
             display_stem(image),
-            loaded.original_image,
+            place(loaded.original_image),
         )

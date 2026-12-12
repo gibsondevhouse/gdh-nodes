@@ -2,7 +2,7 @@
 
 import logging
 
-from comfy_api.latest import io
+from comfy_api.latest import io, ui
 
 from ..core.segmentation import (
     LONG_EDGE_DEFAULT,
@@ -58,7 +58,7 @@ def _common_inputs() -> list:
         *[
             io.Boolean.Input(
                 f"include_{role}",
-                default=True,
+                default=role != "background",
                 label_on="on",
                 label_off="off",
                 tooltip=_INCLUDE_TOOLTIPS[role],
@@ -135,7 +135,8 @@ def _common_outputs(*, include_face_hair: bool) -> list:
     outputs.extend([
         io.Mask.Output(
             display_name="selected",
-            tooltip="Everything you ticked, merged into one mask [B, H, W].",
+            tooltip="Everything you ticked, merged into one mask [B, H, W]. Person plus "
+            "background is the whole picture.",
         ),
         io.Image.Output(
             display_name="preview",
@@ -329,10 +330,14 @@ class GDHSubjectSegmenterV2(io.ComfyNode):
         include_mouth=False,
     ) -> io.NodeOutput:
         """Segment the photo (cached), apply the ticks, and return every mask and the preview."""
-        return _run_segmenter(
+        result = _run_segmenter(
             image, parsing_model, include_person, include_background,
             include_clothes, include_face, include_hair, include_skin, include_eyes,
             threshold, analysis_long_edge, preview_opacity, keep_loaded,
             include_face_hair=False,
             include_mouth=include_mouth,
         )
+        if cls.hidden is None:  # called outside ComfyUI: nowhere to show it
+            return result
+        preview = result.args[8]
+        return io.NodeOutput(*result.args, ui=ui.PreviewImage(preview, cls=cls))

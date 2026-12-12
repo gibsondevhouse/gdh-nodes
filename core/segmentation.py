@@ -74,6 +74,8 @@ PREVIEW_COLORS = {
     "mouth": (1.00, 1.00, 0.20),
 }
 
+# Room for the parser's activations on top of its weights.
+_PARSER_HEADROOM = 2 * 1024**3
 _ROLE_CACHE_MAX = 2
 _ROLE_CACHE_MAX_BYTES = 512 * 1024 * 1024
 _role_cache: "OrderedDict[tuple, tuple[dict[str, torch.Tensor], list[str]]]" = OrderedDict()
@@ -180,7 +182,7 @@ def predict_role_probs(
             )
         for role, m in maps.items():
             m = F.interpolate(m, size=(height, width), mode="bilinear", align_corners=False)
-            out[role].append(m[:, 0].clamp(0.0, 1.0).cpu())
+            out[role].append(m[:, 0].clamp(0.0, 1.0).half().cpu())  # half the RAM when cached
     return {role: torch.cat(frames, dim=0) for role, frames in out.items()}
 
 
@@ -262,8 +264,10 @@ def render_preview(
 
 def image_digest(image: torch.Tensor) -> str:
     """Content hash of an IMAGE batch (cache key; ComfyUI hands us the same tensor every run)."""
-    data = image.detach().cpu().contiguous().numpy().tobytes()
-    return hashlib.blake2b(data, digest_size=16).hexdigest()
+    data = image.detach().cpu().contiguous().numpy()
+    digest = hashlib.blake2b(f"{data.shape}{data.dtype}".encode(), digest_size=16)
+    digest.update(data)
+    return digest.hexdigest()
 
 
 def _bytes_of(roles: Mapping[str, torch.Tensor]) -> int:
@@ -348,6 +352,16 @@ def _torch_device() -> torch.device:
         return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
+def _make_room(model, device: torch.device) -> None:
+    """Ask ComfyUI to move its own models aside before the parser takes GPU memory."""
+    try:
+        import comfy.model_management as mm
+
+        mm.free_memory(mm.module_size(model) + _PARSER_HEADROOM, device)
+    except Exception:
+        logging.debug("[GDH Subject Segmenter] could not ask ComfyUI to free memory", exc_info=True)
+
+
 def load_parser(name: str, keep_loaded: bool):
     """Load a SegFormer parser. Returns ``(model, id2label, device, dtype)``."""
     device = _torch_device()
@@ -377,9 +391,19 @@ def load_parser(name: str, keep_loaded: bool):
         id2label = {int(k): v for k, v in model.config.id2label.items()}
         model.eval()
         if keep_loaded:
+            unload_parsers(keep=name)
             _model_cache[name] = (model, id2label)
+    if device.type != "cpu":
+        _make_room(model, device)
     model.to(device=device, dtype=dtype)
     return model, id2label, device, dtype
+
+
+def unload_parsers(keep: str | None = None) -> None:
+    """Drop every cached parser except ``keep`` and move it off the GPU."""
+    for name in [n for n in _model_cache if n != keep]:
+        model, _ = _model_cache.pop(name)
+        release_parser(name, model, keep_loaded=False)
 
 
 def release_parser(name: str, model, keep_loaded: bool) -> None:
@@ -408,6 +432,8 @@ def segment(
     keep_loaded: bool,
 ) -> tuple[dict[str, torch.Tensor], list[str]]:
     """Soft role probabilities for ``image`` (cached) plus part roles the model cannot fill."""
+    if not keep_loaded:
+        unload_parsers()
     key = (image_digest(image), model_name, int(long_edge))
     cached = cache_get(key)
     if cached is not None:

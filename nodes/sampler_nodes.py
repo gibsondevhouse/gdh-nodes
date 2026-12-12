@@ -158,7 +158,8 @@ class GDHSDXLKSampler(io.ComfyNode):
                     optional=True,
                     tooltip=(
                         "Optional external LATENT input. When connected, overrides "
-                        "latent_resolution and batch_size (useful for img2img or handover Pass 2)."
+                        "latent_resolution and batch_size. For img2img, raise start_at_step to keep more "
+                        "of it: start_at_step = steps x (1 - repaint amount)."
                     ),
                 ),
                 io.DynamicCombo.Input(
@@ -235,7 +236,7 @@ class GDHSDXLKSampler(io.ComfyNode):
                     default=MAX_STEPS,
                     min=0,
                     max=MAX_STEPS,
-                    tooltip="Final step index of the schedule to execute (clamped to steps).",
+                    tooltip="Step to stop before (not included). Values above steps run to the end.",
                 ),
                 io.Boolean.Input(
                     "return_with_leftover_noise",
@@ -282,6 +283,11 @@ class GDHSDXLKSampler(io.ComfyNode):
             start_at_step=start_at_step,
             end_at_step=end_at_step,
         )
+        if latent_image is None and not add_noise:
+            raise ValueError(
+                "GDH SDXL KSampler: add_noise is disabled, so it needs a latent_image from an "
+                "earlier pass. Connect one, or enable add_noise."
+            )
         if latent_image is None:
             device, dtype = _intermediate_device_and_dtype()
         else:

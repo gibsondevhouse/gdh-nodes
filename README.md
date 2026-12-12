@@ -78,7 +78,7 @@ See [docs/subject-segmenter.md](docs/subject-segmenter.md) for the output contra
 Redraw only the masked part of a photo at an SDXL size, then paste it back into the untouched original.
 
 - **Crop & Stitch or Full Canvas:** one combo, same wiring.
-- **Status:** unit tested; not yet verified in a live ComfyUI run.
+- **Status:** unit tested and run in ComfyUI through the API (2026-12-12).
 
 See [docs/inpaint-crop-stitch.md](docs/inpaint-crop-stitch.md).
 
@@ -144,6 +144,8 @@ gdh-nodes/
 ```
 
 ## Development & Testing
+
+Testing is local only: run `scripts\test.ps1` before pushing. The repo has no hosted CI, by choice.
 
 Run the fast suite via ComfyUI's Python environment. It runs every `tests/test_*.py` unit test (including the Node.js UI tests, skipped if Node.js is missing), then the `comfy-node-craft` V3 schema lint and the `node-manifest.json` compatibility check:
 

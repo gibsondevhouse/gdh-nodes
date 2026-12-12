@@ -5,12 +5,23 @@ import sys
 from pathlib import Path
 
 
+def _use_cpu_without_a_gpu():
+    """On a machine with no GPU (GitHub runners), ComfyUI must be told to use the CPU."""
+    import torch
+
+    if not torch.cuda.is_available():
+        from comfy.cli_args import args
+
+        args.cpu = True
+
+
 def load_gdh_package():
     """Load the repo root __init__.py as package ``gdh_nodes``."""
     pkg_name = "gdh_nodes"
     if pkg_name in sys.modules:
         return sys.modules[pkg_name]
 
+    _use_cpu_without_a_gpu()
     repo_root = Path(__file__).resolve().parent.parent
     init_path = repo_root / "__init__.py"
     spec = importlib.util.spec_from_file_location(
