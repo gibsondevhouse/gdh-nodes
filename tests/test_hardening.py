@@ -25,5 +25,19 @@ class TestSolidifyZero(unittest.TestCase):
         self.assertEqual(float(out[0, 0, 0]), 1.0)
         self.assertEqual(float(out.sum()), 1.0)
 
+
+class TestAspectTolerance(unittest.TestCase):
+    def test_loader_resize_of_1642x1000_photo_pairs_with_the_photo(self):
+        from gdh_nodes.core import inpaint_crop, mask_prep
+        from gdh_nodes.core.image_loader import sdxl_target_size
+
+        width, height = sdxl_target_size(1642, 1000)
+        self.assertEqual((width, height), (1344, 768))
+        photo = torch.zeros(1, 1000, 1642, 3)
+        out = mask_prep._match_size(photo, "image", (height, width), channels_last=True)
+        self.assertEqual(out.shape[1:3], (768, 1344))
+        mask = inpaint_crop._match_mask_to_image(torch.zeros(1, height, width), "mask", 1000, 1642)
+        self.assertEqual(mask.shape[1:], (1000, 1642))
+
 if __name__ == "__main__":
     unittest.main()

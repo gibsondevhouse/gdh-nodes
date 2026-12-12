@@ -36,7 +36,7 @@ SOLIDIFY_DEFAULT = 1.0
 OPACITY_DEFAULT = 0.45
 
 # Aspect ratios within this fraction count as the same shape and are resized.
-ASPECT_TOLERANCE = 0.05
+ASPECT_TOLERANCE = 0.07
 SPECK_THRESHOLD = 0.05
 HOLE_THRESHOLD = 0.5
 RED_TINT = (1.0, 0.15, 0.25)

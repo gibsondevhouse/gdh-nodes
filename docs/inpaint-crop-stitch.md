@@ -92,7 +92,7 @@ Because the paste uses the mask as alpha, `GDH_MaskPrep`'s `feather_mode = outwa
 | Mask touches the photo edge | Box shifts inward. Padding is used only when the box cannot fit at all. |
 | Two people far apart | One box covers both, so detail per person drops. Use `Full Canvas` or run Step 2 per person. Per-region crops are deliberately not built now. |
 | Empty mask | `error` names the frame and the fix, or `full canvas` for that frame. In `Full Canvas` mode an empty mask is allowed and logs a warning. |
-| Mask size differs from `image` | Resized to the photo size if the shape ratio is within 5%, with a warning. Otherwise error naming both sizes. |
+| Mask size differs from `image` | Resized to the photo size if the shape ratio is within 7%, with a warning. Otherwise error naming both sizes. |
 | Sampler returns another size | See stitch step 1. |
 | Soft mask (0..1) | Used as is for the paste alpha. |
 | Output size not divisible by 8 | Never happens: every target size is a multiple of 8. |
