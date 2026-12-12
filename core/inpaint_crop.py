@@ -61,6 +61,8 @@ ON_EMPTY_MASK_OPTIONS = ("error", "full canvas")
 DEFAULT_ON_EMPTY_MASK = "error"
 
 _ASPECT_TOLERANCE = ASPECT_TOLERANCE
+# Say so when the crop has to be stretched by more than this to fit the target.
+_STRETCH_WARNING = 0.10
 
 
 def _parse_target_size(target_size: str) -> tuple[int, int] | None:
@@ -571,6 +573,13 @@ def crop_for_inpaint(
         scaled_img = resize_nchw(padded_img, out_h, out_w, method=resize_method).clamp(0.0, 1.0)
         scaled_msk = resize_nchw(padded_msk, out_h, out_w, method="bilinear").clamp(0.0, 1.0)
 
+        stretch = (padded_img.shape[3] / padded_img.shape[2]) / (out_w / out_h)
+        if abs(stretch - 1.0) > _STRETCH_WARNING:
+            logging.warning(
+                "%s frame %d: the crop is stretched %d%% to reach %dx%d. The stitch undoes it, "
+                "but detail may suffer; use 'SDXL (auto)' or a size closer to the box shape.",
+                LOG_PREFIX, b, round((max(stretch, 1.0 / stretch) - 1.0) * 100), out_w, out_h,
+            )
         cropped_imgs.append(scaled_img.permute(0, 2, 3, 1).squeeze(0))
         cropped_msks.append(scaled_msk.squeeze(0).squeeze(0))
         previews.append(_draw_preview_frame(img[b], msk[b], (x0, y0, x1, y1), is_full))

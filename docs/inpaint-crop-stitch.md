@@ -70,7 +70,7 @@ No blend, grow or color knobs on purpose. The paste alpha is the mask exactly as
 ## How the crop works
 
 1. **Find the box.** In `Crop & Stitch`, take the bounding box of mask values above `bbox_threshold` (and of `context_mask`, if wired), then grow it by `context` percent on each side.
-2. **Fit the shape.** Pick the SDXL bucket closest to the box's aspect ratio and widen the box (never squash it) to that ratio. Enforce `min_crop_size`.
+2. **Fit the shape.** Pick the SDXL bucket closest to the box's aspect ratio and widen the box to that ratio. If the photo is too small to widen into, the crop is stretched instead (the stitch undoes it) and the console says by how much. Enforce `min_crop_size`.
 3. **Fit the photo.** Shift the box inside the photo. If it is still larger than the photo on one side, the missing strip is filled with `edge_fill` and recorded as padding, so it is cut off again at stitch time.
 4. **Scale.** Resize to the bucket size (or `Keep size`, rounded to `multiple_of`).
 5. **`Full Canvas`.** The box is the whole photo. It is scaled to about 1 MP keeping its shape, with sides rounded to `multiple_of` (usually a stretch of under 4%, the same rule as the Image Loader). If the photo already is that size, nothing is resized.
