@@ -846,6 +846,99 @@
           "type": "MASK"
         }
       ]
+    },
+    "GDH_TiledFinish": {
+      "category": "GDH/Image",
+      "is_dev_only": false,
+      "is_deprecated": false,
+      "inputs": [
+        {
+          "id": "image",
+          "type": "IMAGE",
+          "optional": false
+        },
+        {
+          "id": "model",
+          "type": "MODEL",
+          "optional": true
+        },
+        {
+          "id": "positive",
+          "type": "CONDITIONING",
+          "optional": true
+        },
+        {
+          "id": "negative",
+          "type": "CONDITIONING",
+          "optional": true
+        },
+        {
+          "id": "vae",
+          "type": "VAE",
+          "optional": true
+        },
+        {
+          "id": "scale_by",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "redraw_strength",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "sharpen",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "seed",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "steps",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "cfg",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "sampler_name",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "scheduler",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "tile_size",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "overlap",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "upscale_model",
+          "type": "UPSCALE_MODEL",
+          "optional": true
+        }
+      ],
+      "outputs": [
+        {
+          "display_name": "image",
+          "type": "IMAGE"
+        }
+      ]
     }
   }
 }
