@@ -939,6 +939,56 @@
           "type": "IMAGE"
         }
       ]
+    },
+    "GDH_UpscaleLoader": {
+      "category": "GDH/Loaders",
+      "is_dev_only": false,
+      "is_deprecated": false,
+      "inputs": [
+        {
+          "id": "model_name",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "clip",
+          "type": "CLIP",
+          "optional": false
+        },
+        {
+          "id": "prompt",
+          "type": "STRING",
+          "optional": false
+        },
+        {
+          "id": "negative_prompt",
+          "type": "STRING",
+          "optional": false
+        },
+        {
+          "id": "base_text",
+          "type": "STRING",
+          "optional": true
+        }
+      ],
+      "outputs": [
+        {
+          "display_name": "upscale_model",
+          "type": "UPSCALE_MODEL"
+        },
+        {
+          "display_name": "positive",
+          "type": "CONDITIONING"
+        },
+        {
+          "display_name": "negative",
+          "type": "CONDITIONING"
+        },
+        {
+          "display_name": "positive_text",
+          "type": "STRING"
+        }
+      ]
     }
   }
 }
