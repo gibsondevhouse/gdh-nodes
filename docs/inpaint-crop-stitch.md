@@ -3,7 +3,7 @@
 `GDH_InpaintCrop` and `GDH_InpaintStitch` — category `GDH/Inpaint`
 
 > [!NOTE]
-> Status: **Implemented (core, V3 nodes, unit tests). Live ComfyUI verification pending.** Tracked by [GDH-8](https://linear.app/gdh-nodes/issue/GDH-8). Input IDs, types, defaults and order below are locked in `node-manifest.json`.
+> Status: **Implemented (core, V3 nodes, unit tests). Run verified in ComfyUI 0.48.2 through the API on 2026-12-12; the MaskEditor and canvas steps are still to be checked by hand.** Tracked by [GDH-8](https://linear.app/gdh-nodes/issue/GDH-8). Input IDs, types, defaults and order below are locked in `node-manifest.json`.
 
 ## The job
 
