@@ -166,5 +166,17 @@ class TestRegionNothingToDo(unittest.TestCase):
             )
         self.assertIn("nothing to redraw", "\n".join(logs.output))
 
+
+class TestSeedStartsFixed(unittest.TestCase):
+    def test_finish_and_detail_seed_control_starts_on_fixed(self):
+        from comfy_api.latest import io as comfy_io
+
+        from gdh_nodes.nodes.detail_nodes import GDHRegionDetail
+        from gdh_nodes.nodes.finish_nodes import GDHTiledFinish
+
+        for node in (GDHTiledFinish, GDHRegionDetail):
+            seed = next(i for i in node.GET_SCHEMA().inputs if i.id == "seed")
+            self.assertEqual(seed.control_after_generate, comfy_io.ControlAfterGenerate.fixed)
+
 if __name__ == "__main__":
     unittest.main()

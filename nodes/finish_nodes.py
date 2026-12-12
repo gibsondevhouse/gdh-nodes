@@ -175,7 +175,7 @@ class GDHTiledFinish(io.ComfyNode):
                     default=0,
                     min=0,
                     max=_MAX_SEED,
-                    control_after_generate=True,
+                    control_after_generate=io.ControlAfterGenerate.fixed,
                     tooltip="Noise seed for the redraw. Each tile gets its own offset from it.",
                 ),
                 io.Int.Input(
