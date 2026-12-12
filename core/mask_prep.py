@@ -271,6 +271,25 @@ def grow_shrink_op(mask: torch.Tensor, amount: int) -> torch.Tensor:
     return (-_dilate(-mask, -amount)).clamp(0.0, 1.0)
 
 
+def _local_max(mask: torch.Tensor, radius: int) -> torch.Tensor:
+    """Largest mask value within ``radius`` of each pixel (square window, one axis at a time).
+
+    The window is built by doubling, so a wide feather costs little more than a narrow one.
+    """
+    size = 2 * radius + 1
+    out = mask
+    for dim in (mask.ndim - 1, mask.ndim - 2):
+        pad = (radius, radius) if dim == mask.ndim - 1 else (0, 0, radius, radius)
+        x = F.pad(out, pad)  # zeros: masks are never negative
+        span = 1
+        while 2 * span <= size:
+            x = torch.maximum(x.narrow(dim, 0, x.shape[dim] - span), x.narrow(dim, span, x.shape[dim] - span))
+            span *= 2
+        rest = size - span
+        out = torch.maximum(x.narrow(dim, 0, x.shape[dim] - rest), x.narrow(dim, rest, x.shape[dim] - rest))
+    return out
+
+
 def _gaussian_blur(mask: torch.Tensor, radius: int, sigma: float) -> torch.Tensor:
     taps = torch.arange(-radius, radius + 1, dtype=mask.dtype, device=mask.device)
     kernel = torch.exp(-(taps**2) / (2.0 * sigma * sigma))
@@ -289,9 +308,11 @@ def feather_op(mask: torch.Tensor, width: int, mode: str = DEFAULT_FEATHER_MODE)
         return mask
     blurred = _gaussian_blur(mask, int(width), max(width / 3.0, 0.5))
     if mode == FEATHER_OUTWARD:
-        result = torch.maximum(mask, blurred)
+        # A blurred edge is only half strength, so double it to meet the solid mask without a step,
+        # capped at the nearby mask value so soft masks are not made stronger.
+        result = torch.maximum(mask, torch.minimum(2.0 * blurred, _local_max(mask, int(width))))
     elif mode == FEATHER_INWARD:
-        result = torch.minimum(mask, blurred)
+        result = torch.minimum(mask, (2.0 * blurred - _local_max(mask, int(width))).clamp(min=0.0))
     else:
         result = blurred
     return result.clamp(0.0, 1.0)

@@ -74,10 +74,10 @@ class TestSchema(unittest.TestCase):
         self.assertEqual(types[:2], ["IMAGE", "COMBO"])
         self.assertEqual(types[2:9], ["BOOLEAN"] * 7)
 
-    def test_checkboxes_default_on_and_have_tooltips(self):
+    def test_checkbox_defaults_and_tooltips(self):
         for input_id in INPUT_IDS[2:9]:
             item = _input(self.schema, input_id)
-            self.assertTrue(item.default, input_id)
+            self.assertEqual(item.default, input_id != "include_background", input_id)
             self.assertTrue(item.tooltip, input_id)
 
     def test_advanced_flags(self):
