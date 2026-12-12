@@ -70,7 +70,7 @@ def plan_jobs(
         if mask is None:
             notes.append(f"{part}: skipped, no mask connected")
             continue
-        mask = normalize_mask(mask, f"{part}_mask")
+        mask = normalize_mask(mask, f"{part}_mask", "GDH Region Detail:")
         if mask.shape[0] not in (1, batch):
             raise ValueError(
                 f"{part}_mask: has {mask.shape[0]} frames but image has {batch}. "

@@ -456,15 +456,15 @@ def crop_for_inpaint(
     mult = _parse_multiple_of(multiple_of)
     _parse_target_size(target_size)
 
-    img = normalize_image(image, "image")
-    msk = normalize_mask(mask, "mask")
+    img = normalize_image(image, "image", LOG_PREFIX)
+    msk = normalize_mask(mask, "mask", LOG_PREFIX)
     named: dict[str, torch.Tensor] = {"image": img, "mask": msk}
     ctx_msk = None
     if context_mask is not None:
-        ctx_msk = normalize_mask(context_mask, "context_mask")
+        ctx_msk = normalize_mask(context_mask, "context_mask", LOG_PREFIX)
         named["context_mask"] = ctx_msk
 
-    batch = _resolve_batch(named)
+    batch = _resolve_batch(named, LOG_PREFIX)
     img = _broadcast(img, batch)
     msk = _broadcast(msk, batch)
     if ctx_msk is not None:
