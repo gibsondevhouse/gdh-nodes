@@ -121,5 +121,19 @@ class TestZeroSteps(unittest.TestCase):
                 validate_sampling_params(steps=steps, cfg=5.0, start_at_step=start, end_at_step=end)
         validate_sampling_params(steps=20, cfg=5.0, start_at_step=19, end_at_step=10000)
 
+
+class TestNoNoiseNeedsLatent(unittest.TestCase):
+    def test_add_noise_off_without_latent_is_an_error(self):
+        from gdh_nodes.nodes.sampler_nodes import GDHSDXLKSampler
+
+        with self.assertRaisesRegex(ValueError, "needs a latent_image"):
+            GDHSDXLKSampler.execute(
+                model=None, positive=None, negative=None,
+                latent_resolution={"latent_resolution": "1024x1024 (1:1 Square)"}, batch_size=1,
+                seed=0, steps=20, cfg=5.0, sampler_name="euler", scheduler="normal",
+                add_noise=False, start_at_step=0, end_at_step=20,
+                return_with_leftover_noise=False,
+            )
+
 if __name__ == "__main__":
     unittest.main()
