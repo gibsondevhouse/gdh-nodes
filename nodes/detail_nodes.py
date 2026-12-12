@@ -120,7 +120,7 @@ class GDHRegionDetail(io.ComfyNode):
                 "negative", optional=True, lazy=True, tooltip="What every part should avoid."
             ),
             io.Int.Input(
-                "seed", default=0, min=0, max=_MAX_SEED, control_after_generate=True,
+                "seed", default=0, min=0, max=_MAX_SEED, control_after_generate=io.ControlAfterGenerate.fixed,
                 tooltip="Noise seed. Each part and image gets its own fixed offset from it.",
             ),
             io.Int.Input(
