@@ -6,6 +6,11 @@ No version has been tagged yet; `pyproject.toml` reads `0.1.0`.
 
 ## Unreleased
 
+### Stage 21: fixes from the fresh review
+
+- **Fixed** outward and inward feathering stepping from 100% to about 45% in one pixel; the fade is now smooth, in GDH Mask Prep and Region Detail. Saved workflows render slightly differently near mask edges.
+- **Changed** a newly added GDH Subject Segmenter starts with background unticked, so `selected` no longer covers the whole picture. Saved workflows keep their own ticks.
+
 ### Stage 21 Phase 04: proof
 
 - **Changed** the tests also run on a machine with no GPU. Testing stays local (`scripts\test.ps1`); there is no hosted CI.

@@ -58,7 +58,7 @@ def _common_inputs() -> list:
         *[
             io.Boolean.Input(
                 f"include_{role}",
-                default=True,
+                default=role != "background",
                 label_on="on",
                 label_off="off",
                 tooltip=_INCLUDE_TOOLTIPS[role],
@@ -135,7 +135,8 @@ def _common_outputs(*, include_face_hair: bool) -> list:
     outputs.extend([
         io.Mask.Output(
             display_name="selected",
-            tooltip="Everything you ticked, merged into one mask [B, H, W].",
+            tooltip="Everything you ticked, merged into one mask [B, H, W]. Person plus "
+            "background is the whole picture.",
         ),
         io.Image.Output(
             display_name="preview",

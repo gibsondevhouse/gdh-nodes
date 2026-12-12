@@ -366,6 +366,15 @@ class TestFeatherIsSmooth(unittest.TestCase):
         self.assertLess(float(out[0, 32, 2]), 0.01)
         self.assertTrue(bool((feather_op(mask, 12, "inward") <= mask).all()))
 
+    def test_local_max_matches_a_plain_max_pool(self):
+        from gdh_nodes.core.mask_prep import _local_max
+
+        mask = torch.rand(2, 40, 33)
+        for radius in (1, 2, 7, 64):
+            size = 2 * radius + 1
+            plain = torch.nn.functional.max_pool2d(mask.unsqueeze(1), size, stride=1, padding=radius)
+            torch.testing.assert_close(_local_max(mask, radius), plain.squeeze(1), rtol=0, atol=0)
+
     def test_a_soft_mask_keeps_its_strength(self):
         from gdh_nodes.core.mask_prep import feather_op
 
@@ -375,6 +384,15 @@ class TestFeatherIsSmooth(unittest.TestCase):
             out = feather_op(soft, 8, mode)
             self.assertLessEqual(float(out.max()), 0.5 + 1e-6, mode)
             self.assertAlmostEqual(float(out[0, 32, 32]), 0.5, places=5)
+
+
+class TestNewSegmenterDoesNotSelectEverything(unittest.TestCase):
+    def test_background_starts_unticked(self):
+        from gdh_nodes.nodes.segmentation_nodes import GDHSubjectSegmenterV2
+
+        inputs = {i.id: i for i in GDHSubjectSegmenterV2.GET_SCHEMA().inputs}
+        self.assertFalse(inputs["include_background"].default)
+        self.assertTrue(inputs["include_person"].default)
 
 
 if __name__ == "__main__":
