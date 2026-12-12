@@ -201,5 +201,27 @@ class TestLanczosTaps(unittest.TestCase):
         torch.testing.assert_close(out, whole, atol=1e-5, rtol=0)
         self.assertTrue(callable(ic._weighted_taps))
 
+
+class TestFinishOneFrameAtATime(unittest.TestCase):
+    def test_upscale_model_gets_one_image_at_a_time(self):
+        from gdh_nodes.nodes import finish_nodes
+
+        seen = []
+
+        def fake_upscale(model, image):
+            seen.append(image.shape[0])
+            return image.repeat_interleave(2, dim=1).repeat_interleave(2, dim=2)
+
+        image = torch.rand(3, 16, 24, 3)
+        with mock.patch.object(finish_nodes, "_model_upscale", fake_upscale):
+            out = finish_nodes.GDHTiledFinish.execute(
+                image=image, scale_by=2.0, redraw_strength=0.0, sharpen=0.0, seed=0, steps=1,
+                cfg=1.0, sampler_name="euler", scheduler="normal", tile_size=1024, overlap=128,
+                upscale_model="m",
+            ).args[0]
+        self.assertEqual(seen, [1, 1, 1])
+        self.assertEqual(tuple(out.shape), (3, 32, 48, 3))
+        self.assertFalse(torch.equal(out[0], out[1]))
+
 if __name__ == "__main__":
     unittest.main()
