@@ -1,6 +1,7 @@
 """Node registry for GDH Nodes."""
 
 from .example_nodes import GDHExampleInvert
+from .finish_nodes import GDHTiledFinish
 from .image_nodes import GDHImageLoader
 from .inpaint_nodes import GDHInpaintCrop, GDHInpaintStitch
 from .loader_nodes import GDHSDXLLoader
@@ -20,4 +21,5 @@ ALL_NODES = [
     GDHSubjectSegmenterV2,
     GDHInpaintCrop,
     GDHInpaintStitch,
+    GDHTiledFinish,
 ]
