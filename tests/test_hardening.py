@@ -272,5 +272,65 @@ class TestNoNeedlessCopies(unittest.TestCase):
         out = _to_mask_tensor(Image.new("L", (4, 4), 51))
         self.assertAlmostEqual(float(out[0, 0, 0]), 0.8, places=5)
 
+
+class TestTooltipsSayTheTruth(unittest.TestCase):
+    def test_step_and_crop_tooltips(self):
+        from gdh_nodes.nodes.detail_nodes import GDHRegionDetail
+        from gdh_nodes.nodes.sampler_nodes import GDHSDXLKSampler
+
+        def tip(node, name):
+            return next(i for i in node.GET_SCHEMA().inputs if i.id == name).tooltip
+
+        self.assertIn("not included", tip(GDHSDXLKSampler, "end_at_step"))
+        self.assertIn("start_at_step", tip(GDHSDXLKSampler, "latent_image"))
+        self.assertIn("ControlNet", tip(GDHRegionDetail, "positive"))
+
+
+class TestResultsShownOnNode(unittest.TestCase):
+    def test_region_detail_report_and_segmenter_preview_are_shown(self):
+        from gdh_nodes.core import segmentation as seg
+        from gdh_nodes.nodes import segmentation_nodes
+        from gdh_nodes.nodes.detail_nodes import GDHRegionDetail
+
+        out = GDHRegionDetail.execute(
+            image=torch.zeros(1, 16, 16, 3), seed=0, steps=1, cfg=1.0, sampler_name="euler",
+            scheduler="normal", grow=0, feather=0, face_on=True,
+        )
+        self.assertIn("face", out.ui.as_dict()["text"][0])
+
+        roles = {r: torch.zeros(1, 8, 8) for r in ("person", *seg.PART_ROLES, seg.MOUTH_ROLE)}
+        node = segmentation_nodes.GDHSubjectSegmenterV2
+        shown = []
+        kwargs = dict(
+            image=torch.zeros(1, 8, 8, 3), parsing_model="m", include_person=True,
+            include_background=False, include_clothes=False, include_face=False,
+            include_hair=False, include_skin=False, include_eyes=False, threshold=0.5,
+            analysis_long_edge=768, preview_opacity=0.45, keep_loaded=False,
+        )
+        with mock.patch.object(segmentation_nodes, "segment", lambda *a: (roles, [])), \
+                mock.patch.object(node, "hidden", object(), create=True), \
+                mock.patch.object(segmentation_nodes.ui, "PreviewImage",
+                                  lambda image, cls=None: shown.append(tuple(image.shape)) or {"images": []}):
+            node.execute(**kwargs)
+        self.assertEqual(shown, [(1, 8, 8, 3)])
+
+
+class TestLoaderFollowsComfyDtype(unittest.TestCase):
+    def test_outputs_use_the_intermediate_dtype(self):
+        import comfy.model_management as mm
+        import folder_paths
+
+        from gdh_nodes.nodes import image_nodes
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "a.png")
+            Image.new("RGB", (64, 64)).save(path)
+            with mock.patch.object(folder_paths, "exists_annotated_filepath", lambda name: True), \
+                    mock.patch.object(folder_paths, "get_annotated_filepath", lambda name: path), \
+                    mock.patch.object(image_nodes, "_allowed_dirs", lambda: [folder]), \
+                    mock.patch.object(mm, "intermediate_dtype", lambda: torch.float16):
+                out = image_nodes.GDHImageLoader.execute(image="a.png").args
+        self.assertEqual({out[0].dtype, out[1].dtype, out[5].dtype}, {torch.float16})
+
 if __name__ == "__main__":
     unittest.main()

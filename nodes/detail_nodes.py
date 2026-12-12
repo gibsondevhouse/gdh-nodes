@@ -6,7 +6,7 @@ import logging
 from typing import Any
 
 import comfy.samplers
-from comfy_api.latest import io
+from comfy_api.latest import io, ui
 
 from ..core.mask_prep import FEATHER_MAX, GROW_MAX
 from ..core.region_detail import (
@@ -114,7 +114,8 @@ class GDHRegionDetail(io.ComfyNode):
             io.Vae.Input("vae", optional=True, lazy=True, tooltip="VAE matching model."),
             io.Conditioning.Input(
                 "positive", optional=True, lazy=True,
-                tooltip="Used for any part whose prompt is empty.",
+                tooltip="Used for any part whose prompt is empty. ControlNet and area "
+                "conditioning are not cropped to match each part.",
             ),
             io.Conditioning.Input(
                 "negative", optional=True, lazy=True, tooltip="What every part should avoid."
@@ -261,4 +262,4 @@ class GDHRegionDetail(io.ComfyNode):
         out, preview, report = detail_parts(
             image, jobs, masks, notes, grow=grow, feather=feather, redraw=redraw
         )
-        return io.NodeOutput(out, preview, report)
+        return io.NodeOutput(out, preview, report, ui=ui.PreviewText(report))
