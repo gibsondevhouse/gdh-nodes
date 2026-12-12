@@ -36,7 +36,7 @@ SOLIDIFY_DEFAULT = 1.0
 OPACITY_DEFAULT = 0.45
 
 # Aspect ratios within this fraction count as the same shape and are resized.
-ASPECT_TOLERANCE = 0.01
+ASPECT_TOLERANCE = 0.05
 SPECK_THRESHOLD = 0.05
 HOLE_THRESHOLD = 0.5
 RED_TINT = (1.0, 0.15, 0.25)
@@ -206,7 +206,8 @@ def solidify_op(mask: torch.Tensor, threshold: float) -> torch.Tensor:
     """Set every value at or above ``threshold`` to 1.0; ``1.0`` is a no-op."""
     if threshold >= 1.0:
         return mask
-    return torch.where(mask >= threshold, torch.ones_like(mask), mask)
+    solid = (mask >= threshold) & (mask > 0)
+    return torch.where(solid, torch.ones_like(mask), mask)
 
 
 def fill_holes_op(mask: torch.Tensor, max_area: int) -> torch.Tensor:
