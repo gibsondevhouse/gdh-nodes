@@ -379,9 +379,17 @@ def load_parser(name: str, keep_loaded: bool):
         id2label = {int(k): v for k, v in model.config.id2label.items()}
         model.eval()
         if keep_loaded:
+            unload_parsers(keep=name)
             _model_cache[name] = (model, id2label)
     model.to(device=device, dtype=dtype)
     return model, id2label, device, dtype
+
+
+def unload_parsers(keep: str | None = None) -> None:
+    """Drop every cached parser except ``keep`` and move it off the GPU."""
+    for name in [n for n in _model_cache if n != keep]:
+        model, _ = _model_cache.pop(name)
+        release_parser(name, model, keep_loaded=False)
 
 
 def release_parser(name: str, model, keep_loaded: bool) -> None:
@@ -410,6 +418,8 @@ def segment(
     keep_loaded: bool,
 ) -> tuple[dict[str, torch.Tensor], list[str]]:
     """Soft role probabilities for ``image`` (cached) plus part roles the model cannot fill."""
+    if not keep_loaded:
+        unload_parsers()
     key = (image_digest(image), model_name, int(long_edge))
     cached = cache_get(key)
     if cached is not None:
