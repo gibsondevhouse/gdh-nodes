@@ -224,6 +224,8 @@ class GDHRegionDetail(io.ComfyNode):
             {part: parts.get(f"{part}_mask") for part in PARTS},
             image.shape[1:3],
         )
+        if not jobs:
+            logging.warning("[GDH Region Detail] nothing to redraw: %s", "; ".join(notes))
         prompts = {job.part: _text(parts.get(f"{job.part}_prompt")) for job in jobs}
         if jobs:
             wired = {"model": model, "vae": vae, "negative": negative}
