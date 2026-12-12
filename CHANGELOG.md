@@ -6,6 +6,15 @@ No version has been tagged yet; `pyproject.toml` reads `0.1.0`.
 
 ## Unreleased
 
+### Stage 21 Phase 01: wrong or silent results
+
+- **Changed** `GDH_SDXLKSampler` now stops with an error when no steps would run, or when `add_noise` is disabled with no latent. Workflows that relied on either need their values fixed.
+- **Changed** the seed control on `GDH_TiledFinish` and `GDH_RegionDetail` starts on `fixed`.
+- **Changed** mask and photo shapes may differ by up to 7% before an error.
+- **Deprecated** `GDH_ExampleInvert`.
+- **Fixed** `solidify = 0` whitening the whole mask; the segmenter cache mixing up images of different shape; parsing models staying on the GPU with `keep_loaded` off; values outside 0..1 from inpaint crops; dark 16-bit images loading far too bright; Tiled Finish resizing through 8-bit; inpaint errors naming the wrong node.
+- **Added** console warnings for a stretched inpaint crop and a Region Detail run with nothing to do.
+
 ### Stage 20: mouth and teeth (2026-12-12)
 
 - **Added** a `mouth` mask and `include_mouth` to `GDH_SubjectSegmenterV2`, and `mouth_*` inputs to `GDH_RegionDetail`. All are appended, so saved workflows keep their wiring.
