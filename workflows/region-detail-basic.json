@@ -1,0 +1,1027 @@
+{
+  "id": "9eed1f3e-7248-4167-8294-9c744ae9b408",
+  "revision": 0,
+  "last_node_id": 9,
+  "last_link_id": 14,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadImage",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        320,
+        340
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "inputs": [
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "COMBO",
+          "widget": {
+            "name": "image"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            1,
+            2
+          ]
+        },
+        {
+          "localized_name": "MASK",
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "title": "Base image",
+      "widgets_values": [
+        "example.png",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "example.png",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 2,
+      "type": "CheckpointLoaderSimple",
+      "pos": [
+        0,
+        420
+      ],
+      "size": [
+        320,
+        100
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "CheckpointLoaderSimple"
+      },
+      "inputs": [
+        {
+          "localized_name": "ckpt_name",
+          "name": "ckpt_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "ckpt_name"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "MODEL",
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            3
+          ]
+        },
+        {
+          "localized_name": "CLIP",
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            4,
+            6,
+            7
+          ]
+        },
+        {
+          "localized_name": "VAE",
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "widgets_values": [
+        "juggernautXL_ragnarok.safetensors"
+      ],
+      "widgets_values_named": {
+        "ckpt_name": "juggernautXL_ragnarok.safetensors"
+      }
+    },
+    {
+      "id": 3,
+      "type": "CLIPTextEncode",
+      "pos": [
+        0,
+        580
+      ],
+      "size": [
+        320,
+        140
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "CLIPTextEncode"
+      },
+      "inputs": [
+        {
+          "localized_name": "text",
+          "name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "clip",
+          "name": "clip",
+          "type": "CLIP",
+          "link": 6
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "CONDITIONING",
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            8
+          ]
+        }
+      ],
+      "title": "Positive",
+      "widgets_values": [
+        "cinematic portrait photo, natural light"
+      ],
+      "widgets_values_named": {
+        "text": "cinematic portrait photo, natural light"
+      }
+    },
+    {
+      "id": 4,
+      "type": "CLIPTextEncode",
+      "pos": [
+        0,
+        780
+      ],
+      "size": [
+        320,
+        120
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "CLIPTextEncode"
+      },
+      "inputs": [
+        {
+          "localized_name": "text",
+          "name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "clip",
+          "name": "clip",
+          "type": "CLIP",
+          "link": 7
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "CONDITIONING",
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            9
+          ]
+        }
+      ],
+      "title": "Negative",
+      "widgets_values": [
+        "blurry, deformed, bad eyes, cartoon"
+      ],
+      "widgets_values_named": {
+        "text": "blurry, deformed, bad eyes, cartoon"
+      }
+    },
+    {
+      "id": 5,
+      "type": "GDH_SubjectSegmenterV2",
+      "pos": [
+        360,
+        0
+      ],
+      "size": [
+        340,
+        482
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "GDH_SubjectSegmenterV2"
+      },
+      "inputs": [
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "link": 1
+        },
+        {
+          "localized_name": "parsing_model",
+          "name": "parsing_model",
+          "type": "COMBO",
+          "widget": {
+            "name": "parsing_model"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "include_person",
+          "name": "include_person",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "include_person"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "include_background",
+          "name": "include_background",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "include_background"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "include_clothes",
+          "name": "include_clothes",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "include_clothes"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "include_face",
+          "name": "include_face",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "include_face"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "include_hair",
+          "name": "include_hair",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "include_hair"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "include_skin",
+          "name": "include_skin",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "include_skin"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "include_eyes",
+          "name": "include_eyes",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "include_eyes"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "threshold",
+          "name": "threshold",
+          "type": "FLOAT",
+          "widget": {
+            "name": "threshold"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "analysis_long_edge",
+          "name": "analysis_long_edge",
+          "type": "INT",
+          "widget": {
+            "name": "analysis_long_edge"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "preview_opacity",
+          "name": "preview_opacity",
+          "type": "FLOAT",
+          "widget": {
+            "name": "preview_opacity"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "keep_loaded",
+          "name": "keep_loaded",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "keep_loaded"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "person",
+          "name": "person",
+          "type": "MASK",
+          "links": null
+        },
+        {
+          "localized_name": "background",
+          "name": "background",
+          "type": "MASK",
+          "links": null
+        },
+        {
+          "localized_name": "clothes",
+          "name": "clothes",
+          "type": "MASK",
+          "links": null
+        },
+        {
+          "localized_name": "face",
+          "name": "face",
+          "type": "MASK",
+          "links": [
+            10
+          ]
+        },
+        {
+          "localized_name": "hair",
+          "name": "hair",
+          "type": "MASK",
+          "links": [
+            11
+          ]
+        },
+        {
+          "localized_name": "skin",
+          "name": "skin",
+          "type": "MASK",
+          "links": null
+        },
+        {
+          "localized_name": "eyes",
+          "name": "eyes",
+          "type": "MASK",
+          "links": null
+        },
+        {
+          "localized_name": "selected",
+          "name": "selected",
+          "type": "MASK",
+          "links": null
+        },
+        {
+          "localized_name": "preview",
+          "name": "preview",
+          "type": "IMAGE",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "segformer_b2_clothes",
+        false,
+        false,
+        false,
+        true,
+        true,
+        false,
+        false,
+        0.5,
+        768,
+        0.45,
+        false
+      ],
+      "widgets_values_named": {
+        "parsing_model": "segformer_b2_clothes",
+        "include_person": false,
+        "include_background": false,
+        "include_clothes": false,
+        "include_face": true,
+        "include_hair": true,
+        "include_skin": false,
+        "include_eyes": false,
+        "threshold": 0.5,
+        "analysis_long_edge": 768,
+        "preview_opacity": 0.45,
+        "keep_loaded": false
+      }
+    },
+    {
+      "id": 6,
+      "type": "GDH_RegionDetail",
+      "pos": [
+        740,
+        0
+      ],
+      "size": [
+        380,
+        900
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "GDH_RegionDetail"
+      },
+      "inputs": [
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "link": 2
+        },
+        {
+          "localized_name": "seed",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "steps",
+          "name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "cfg",
+          "name": "cfg",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "sampler_name",
+          "name": "sampler_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "sampler_name"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "scheduler",
+          "name": "scheduler",
+          "type": "COMBO",
+          "widget": {
+            "name": "scheduler"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "grow",
+          "name": "grow",
+          "type": "INT",
+          "widget": {
+            "name": "grow"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "feather",
+          "name": "feather",
+          "type": "INT",
+          "widget": {
+            "name": "feather"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "clothes_on",
+          "name": "clothes_on",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "clothes_on"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "clothes_prompt",
+          "name": "clothes_prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "clothes_prompt"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "clothes_strength",
+          "name": "clothes_strength",
+          "type": "FLOAT",
+          "widget": {
+            "name": "clothes_strength"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "hair_on",
+          "name": "hair_on",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "hair_on"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "hair_prompt",
+          "name": "hair_prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "hair_prompt"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "hair_strength",
+          "name": "hair_strength",
+          "type": "FLOAT",
+          "widget": {
+            "name": "hair_strength"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "face_on",
+          "name": "face_on",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "face_on"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "face_prompt",
+          "name": "face_prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "face_prompt"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "face_strength",
+          "name": "face_strength",
+          "type": "FLOAT",
+          "widget": {
+            "name": "face_strength"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "eyes_on",
+          "name": "eyes_on",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "eyes_on"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "eyes_prompt",
+          "name": "eyes_prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "eyes_prompt"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "eyes_strength",
+          "name": "eyes_strength",
+          "type": "FLOAT",
+          "widget": {
+            "name": "eyes_strength"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "model",
+          "name": "model",
+          "shape": 7,
+          "type": "MODEL",
+          "link": 3
+        },
+        {
+          "localized_name": "clip",
+          "name": "clip",
+          "shape": 7,
+          "type": "CLIP",
+          "link": 4
+        },
+        {
+          "localized_name": "vae",
+          "name": "vae",
+          "shape": 7,
+          "type": "VAE",
+          "link": 5
+        },
+        {
+          "localized_name": "positive",
+          "name": "positive",
+          "shape": 7,
+          "type": "CONDITIONING",
+          "link": 8
+        },
+        {
+          "localized_name": "negative",
+          "name": "negative",
+          "shape": 7,
+          "type": "CONDITIONING",
+          "link": 9
+        },
+        {
+          "localized_name": "clothes_mask",
+          "name": "clothes_mask",
+          "shape": 7,
+          "type": "MASK",
+          "link": null
+        },
+        {
+          "localized_name": "hair_mask",
+          "name": "hair_mask",
+          "shape": 7,
+          "type": "MASK",
+          "link": 11
+        },
+        {
+          "localized_name": "face_mask",
+          "name": "face_mask",
+          "shape": 7,
+          "type": "MASK",
+          "link": 10
+        },
+        {
+          "localized_name": "eyes_mask",
+          "name": "eyes_mask",
+          "shape": 7,
+          "type": "MASK",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            12
+          ]
+        },
+        {
+          "localized_name": "preview",
+          "name": "preview",
+          "type": "IMAGE",
+          "links": [
+            13
+          ]
+        },
+        {
+          "localized_name": "report",
+          "name": "report",
+          "type": "STRING",
+          "links": [
+            14
+          ]
+        }
+      ],
+      "widgets_values": [
+        1,
+        "randomize",
+        20,
+        5,
+        "dpmpp_2m",
+        "karras",
+        8,
+        16,
+        false,
+        "",
+        0.4,
+        true,
+        "fine hair strands, sharp focus",
+        0.35,
+        true,
+        "detailed face, natural skin texture with pores, clear sharp eyes",
+        0.35,
+        false,
+        "",
+        0.3
+      ],
+      "widgets_values_named": {
+        "seed": 1,
+        "control_after_generate": "randomize",
+        "steps": 20,
+        "cfg": 5,
+        "sampler_name": "dpmpp_2m",
+        "scheduler": "karras",
+        "grow": 8,
+        "feather": 16,
+        "clothes_on": false,
+        "clothes_prompt": "",
+        "clothes_strength": 0.4,
+        "hair_on": true,
+        "hair_prompt": "fine hair strands, sharp focus",
+        "hair_strength": 0.35,
+        "face_on": true,
+        "face_prompt": "detailed face, natural skin texture with pores, clear sharp eyes",
+        "face_strength": 0.35,
+        "eyes_on": false,
+        "eyes_prompt": "",
+        "eyes_strength": 0.3
+      }
+    },
+    {
+      "id": 7,
+      "type": "SaveImage",
+      "pos": [
+        1160,
+        0
+      ],
+      "size": [
+        420,
+        460
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "properties": {},
+      "inputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 12
+        },
+        {
+          "localized_name": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "gdh/region_detail"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "gdh/region_detail"
+      }
+    },
+    {
+      "id": 8,
+      "type": "PreviewImage",
+      "pos": [
+        1160,
+        520
+      ],
+      "size": [
+        420,
+        300
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "PreviewImage"
+      },
+      "inputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 13
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "links": null
+        }
+      ],
+      "title": "Redrawn areas"
+    },
+    {
+      "id": 9,
+      "type": "PreviewAny",
+      "pos": [
+        1160,
+        880
+      ],
+      "size": [
+        420,
+        180
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "inputs": [
+        {
+          "localized_name": "source",
+          "name": "source",
+          "type": "*",
+          "link": 14
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "STRING",
+          "name": "STRING",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "title": "Report",
+      "widgets_values": [],
+      "widgets_values_named": {}
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      5,
+      0,
+      "IMAGE"
+    ],
+    [
+      2,
+      1,
+      0,
+      6,
+      0,
+      "IMAGE"
+    ],
+    [
+      3,
+      2,
+      0,
+      6,
+      20,
+      "MODEL"
+    ],
+    [
+      4,
+      2,
+      1,
+      6,
+      21,
+      "CLIP"
+    ],
+    [
+      5,
+      2,
+      2,
+      6,
+      22,
+      "VAE"
+    ],
+    [
+      6,
+      2,
+      1,
+      3,
+      1,
+      "CLIP"
+    ],
+    [
+      7,
+      2,
+      1,
+      4,
+      1,
+      "CLIP"
+    ],
+    [
+      8,
+      3,
+      0,
+      6,
+      23,
+      "CONDITIONING"
+    ],
+    [
+      9,
+      4,
+      0,
+      6,
+      24,
+      "CONDITIONING"
+    ],
+    [
+      10,
+      5,
+      3,
+      6,
+      27,
+      "MASK"
+    ],
+    [
+      11,
+      5,
+      4,
+      6,
+      26,
+      "MASK"
+    ],
+    [
+      12,
+      6,
+      0,
+      7,
+      0,
+      "IMAGE"
+    ],
+    [
+      13,
+      6,
+      1,
+      8,
+      0,
+      "IMAGE"
+    ],
+    [
+      14,
+      6,
+      2,
+      9,
+      0,
+      "STRING"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.34,
+      "offset": [
+        367.05882352941154,
+        -304.7058823529409
+      ]
+    }
+  },
+  "version": 0.4
+}
