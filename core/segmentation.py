@@ -262,8 +262,10 @@ def render_preview(
 
 def image_digest(image: torch.Tensor) -> str:
     """Content hash of an IMAGE batch (cache key; ComfyUI hands us the same tensor every run)."""
-    data = image.detach().cpu().contiguous().numpy().tobytes()
-    return hashlib.blake2b(data, digest_size=16).hexdigest()
+    data = image.detach().cpu().contiguous().numpy()
+    digest = hashlib.blake2b(f"{data.shape}{data.dtype}".encode(), digest_size=16)
+    digest.update(data)
+    return digest.hexdigest()
 
 
 def _bytes_of(roles: Mapping[str, torch.Tensor]) -> int:
