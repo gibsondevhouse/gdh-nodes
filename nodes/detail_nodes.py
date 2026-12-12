@@ -16,6 +16,7 @@ from ..core.region_detail import (
     STRENGTH_MAX,
     STRENGTH_MIN,
     detail_parts,
+    job_seed_offset,
     plan_jobs,
 )
 
@@ -115,7 +116,7 @@ class GDHRegionDetail(io.ComfyNode):
             ),
             io.Int.Input(
                 "seed", default=0, min=0, max=_MAX_SEED, control_after_generate=True,
-                tooltip="Noise seed. Each redraw gets its own offset from it.",
+                tooltip="Noise seed. Each part and image gets its own fixed offset from it.",
             ),
             io.Int.Input(
                 "steps", default=20, min=1, max=200,
@@ -179,6 +180,7 @@ class GDHRegionDetail(io.ComfyNode):
             image.shape[0],
             {part: kwargs.get(f"{part}_on") for part in PARTS},
             {part: kwargs.get(f"{part}_mask") for part in PARTS},
+            image.shape[1:3],
         )
         if not jobs:
             return []
@@ -213,6 +215,7 @@ class GDHRegionDetail(io.ComfyNode):
             image.shape[0],
             {part: parts.get(f"{part}_on") for part in PARTS},
             {part: parts.get(f"{part}_mask") for part in PARTS},
+            image.shape[1:3],
         )
         prompts = {job.part: _text(parts.get(f"{job.part}_prompt")) for job in jobs}
         if jobs:
@@ -238,7 +241,7 @@ class GDHRegionDetail(io.ComfyNode):
             done = index * steps
             noise_mask = crop_mask.reshape(-1, 1, crop_mask.shape[-2], crop_mask.shape[-1])
             sampled = _sample(
-                model, (seed + index) % (_MAX_SEED + 1), steps, cfg, sampler_name, scheduler,
+                model, (seed + job_seed_offset(job)) % (_MAX_SEED + 1), steps, cfg, sampler_name, scheduler,
                 encoded.get(job.part, positive), negative, vae.encode(crop),
                 parts[f"{job.part}_strength"], noise_mask,
                 lambda step, *_: progress.update_absolute(done + step + 1, total),

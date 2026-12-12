@@ -41,6 +41,10 @@ class TestPlan(unittest.TestCase):
         self.assertIn("face: skipped, mask is empty", notes)
         self.assertIn("eyes: skipped, no mask connected", notes)
 
+    def test_mask_from_another_shape_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "face_mask"):
+            plan_jobs(1, ALL_ON, {"face": _mask(0, 9, 0, 9, size=64)}, (64, 128))
+
     def test_wrong_batch_names_the_input(self):
         with self.assertRaisesRegex(ValueError, "face_mask"):
             plan_jobs(2, ALL_ON, {"face": torch.zeros(3, 8, 8)})
