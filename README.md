@@ -64,14 +64,23 @@ See [docs/mask-prep.md](docs/mask-prep.md) for inputs, operation order and the b
 
 ### GDH Subject Segmenter (`GDH_SubjectSegmenter`, `GDH/Masking`)
 
-Tick the regions you want and get clean masks for a restyle, replacing RMBG + SegFormer + mask-math chains:
+Tick the regions you want and get clean masks for a restyle, replacing RMBG + SegFormer + mask-math chains. Use `GDH_SubjectSegmenterV2`; the original `GDH_SubjectSegmenter` is deprecated.
 
-- **One output per mask:** `person`, `background`, `clothes`, `face`, `hair`, `skin`, `eyes`, plus `face_hair` and `selected` (everything ticked). Unticked masks come out black, so wiring never changes.
+- **One output per mask:** `person`, `background`, `clothes`, `face`, `hair`, `skin`, `eyes`, plus `selected` (everything ticked) and `mouth`. Unticked masks come out black, so wiring never changes.
 - **Color-coded preview:** ticked masks in color, the rest greyed out.
 - **Swappable parsing models:** SegFormer models loaded from `models/gdh_segmentation`. Weights are not shipped; check each model's license before commercial use.
 - **Finds regions, does not shape them:** pair it with `GDH_MaskPrep` for grow, feather and cleanup.
 
 See [docs/subject-segmenter.md](docs/subject-segmenter.md) for the output contract, models and recipes.
+
+### GDH Inpaint Crop & Stitch (`GDH_InpaintCrop`, `GDH_InpaintStitch`, `GDH/Inpaint`)
+
+Redraw only the masked part of a photo at an SDXL size, then paste it back into the untouched original.
+
+- **Crop & Stitch or Full Canvas:** one combo, same wiring.
+- **Status:** unit tested; not yet verified in a live ComfyUI run.
+
+See [docs/inpaint-crop-stitch.md](docs/inpaint-crop-stitch.md).
 
 ### GDH Tiled Finish (`GDH_TiledFinish`, `GDH/Image`)
 
@@ -91,7 +100,7 @@ See [docs/upscale-loader.md](docs/upscale-loader.md).
 
 ### GDH Region Detail (`GDH_RegionDetail`, `GDH/Image`)
 
-Redraw face, hair, eyes or clothes at full SDXL size, each with its own prompt, before upscaling.
+Redraw face, hair, eyes, mouth and teeth, or clothes at full SDXL size, each with its own prompt and strength, before upscaling. Eyes and mouth need a face-parsing segmentation model.
 
 See [docs/region-detail.md](docs/region-detail.md).
 
@@ -158,7 +167,7 @@ node tests/frontend/sdxl_loader_ui.test.mjs
 
 ## Roadmap
 
-Stages 01–06 have shipped, including `GDH_MaskPrep`, `GDH_ImageLoader` and `GDH_SubjectSegmenter`. Next up is Stage 07, `GDH_InpaintCrop` / `GDH_InpaintStitch`. See [docs/sdxl-restyle-roadmap.md](docs/sdxl-restyle-roadmap.md) for the full plan and [CHANGELOG.md](CHANGELOG.md) for what shipped when.
+Stages 01–06 are on `master`. Stage 07 (inpaint crop and stitch) and Stages 17–20 (tiled finish, upscale loader, region detail, mouth and teeth) are in open pull requests. Next is Stage 21, hardening the shipped nodes. See [docs/sdxl-restyle-roadmap.md](docs/sdxl-restyle-roadmap.md) for the full plan and [CHANGELOG.md](CHANGELOG.md) for what shipped when.
 
 ## License
 
