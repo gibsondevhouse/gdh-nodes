@@ -11,11 +11,16 @@ from .inpaint_crop import crop_for_inpaint
 from .inpaint_stitch import stitch_inpaint
 from .mask_prep import FEATHER_OUTWARD, feather_op, grow_shrink_op, normalize_mask
 
-PARTS = ("clothes", "hair", "face", "eyes")
-"""Run order: large parts first, so face and eyes get the last word."""
+PARTS = ("clothes", "hair", "face", "eyes", "mouth")
+"""Input order on the node. New parts are appended so saved widget values keep their place."""
 
-DEFAULT_ON = {"clothes": False, "hair": True, "face": True, "eyes": True}
-DEFAULT_STRENGTH = {"clothes": 0.4, "hair": 0.35, "face": 0.35, "eyes": 0.3}
+RUN_ORDER = ("clothes", "hair", "face", "mouth", "eyes")
+"""Large parts first, so mouth and eyes get the last word."""
+
+_SEED_STRIDE = 8
+
+DEFAULT_ON = {"clothes": False, "hair": True, "face": True, "eyes": True, "mouth": True}
+DEFAULT_STRENGTH = {"clothes": 0.4, "hair": 0.35, "face": 0.35, "eyes": 0.3, "mouth": 0.35}
 STRENGTH_MIN = 0.05
 STRENGTH_MAX = 1.0
 
@@ -27,6 +32,7 @@ _TINTS = {
     "hair": (1.0, 0.7, 0.1),
     "face": (1.0, 0.2, 0.5),
     "eyes": (0.2, 1.0, 0.5),
+    "mouth": (1.0, 1.0, 0.2),
 }
 
 
@@ -44,7 +50,7 @@ def _frame_mask(mask: torch.Tensor, frame: int) -> torch.Tensor:
 
 def job_seed_offset(job: Job) -> int:
     """Fixed per image and part, so switching one part off leaves the others' results alone."""
-    return job.frame * len(PARTS) + PARTS.index(job.part)
+    return job.frame * _SEED_STRIDE + PARTS.index(job.part)
 
 
 def plan_jobs(
@@ -56,7 +62,7 @@ def plan_jobs(
     """Decide what runs. Returns ``(jobs, normalized_masks, report_lines)``."""
     ready: dict[str, torch.Tensor] = {}
     notes: list[str] = []
-    for part in PARTS:
+    for part in RUN_ORDER:
         if not on.get(part):
             notes.append(f"{part}: off")
             continue
@@ -82,7 +88,7 @@ def plan_jobs(
     jobs: list[Job] = []
     for frame in range(batch):
         label = f" (image {frame + 1})" if batch > 1 else ""
-        for part in PARTS:
+        for part in RUN_ORDER:
             if part not in ready:
                 continue
             if float(_frame_mask(ready[part], frame).max()) <= _PRESENT:

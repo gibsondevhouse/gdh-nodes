@@ -8,9 +8,14 @@ from helpers import load_gdh_package
 
 load_gdh_package()
 
-from gdh_nodes.core.region_detail import Job, detail_parts, plan_jobs  # noqa: E402
+from gdh_nodes.core.region_detail import (  # noqa: E402
+    Job,
+    detail_parts,
+    job_seed_offset,
+    plan_jobs,
+)
 
-ALL_ON = {"clothes": True, "hair": True, "face": True, "eyes": True}
+ALL_ON = {"clothes": True, "hair": True, "face": True, "eyes": True, "mouth": True}
 
 
 def _mask(y0, y1, x0, x1, batch=1, size=512):
@@ -32,7 +37,7 @@ class TestPlan(unittest.TestCase):
     def test_order_is_fixed_and_off_parts_do_not_run(self):
         masks = {p: _mask(0, 10, 0, 10) for p in ALL_ON}
         jobs, _, notes = plan_jobs(1, {**ALL_ON, "clothes": False}, masks)
-        self.assertEqual([j.part for j in jobs], ["hair", "face", "eyes"])
+        self.assertEqual([j.part for j in jobs], ["hair", "face", "mouth", "eyes"])
         self.assertIn("clothes: off", notes)
 
     def test_missing_and_empty_masks_are_skipped_with_a_reason(self):
@@ -44,6 +49,10 @@ class TestPlan(unittest.TestCase):
     def test_mask_from_another_shape_is_refused(self):
         with self.assertRaisesRegex(ValueError, "face_mask"):
             plan_jobs(1, ALL_ON, {"face": _mask(0, 9, 0, 9, size=64)}, (64, 128))
+
+    def test_adding_mouth_did_not_move_other_seeds(self):
+        parts = ("clothes", "hair", "face", "eyes", "mouth")
+        self.assertEqual([job_seed_offset(Job(0, p)) for p in parts], [0, 1, 2, 3, 4])
 
     def test_wrong_batch_names_the_input(self):
         with self.assertRaisesRegex(ValueError, "face_mask"):

@@ -56,6 +56,7 @@ The pack ships no weights and installs no packages. It uses `transformers`, whic
 | `hair` | hair |
 | `skin` | face classes + neck, arms, hands, legs, torso |
 | `eyes` | l_eye, r_eye, eye |
+| `mouth` | mouth (inner), u_lip, l_lip, lips |
 
 A mask the model has no class for comes out empty and logs one warning naming the model. **Eyes:** plain body parsers have none. A face-parsing model such as `jonathandinu/face-parsing` has them, but it was trained on close-up face crops, so it works best on portraits and is non-commercial licensed. A face-crop pass for full photos is planned (Level 2).
 
@@ -72,10 +73,11 @@ Clothes never include face, hair or hands, because every pixel belongs to exactl
 | 11 | `analysis_long_edge` *(advanced)* | int `256..2048`, step 32 | `768` | Size the photo is analyzed at; masks are scaled back. |
 | 12 | `preview_opacity` *(advanced)* | float `0..1` | `0.45` | Tint strength of `preview`. |
 | 13 | `keep_loaded` *(advanced)* | boolean | off | Keep the model in memory between runs. |
+| 14 | `include_mouth` | boolean | off | Teeth area and lips. Needs a face-parsing model; use `analysis_long_edge` 1536 for a small face. |
 
 ## Outputs (order is permanent)
 
-`person`, `background`, `clothes`, `face`, `hair`, `skin`, `eyes`, `selected` (all `MASK` `[B, H, W]`, `float32` `0..1`) and `preview` (`IMAGE` `[B, H, W, 3]`). *(Use `face` + `hair` via `selected` or `GDH_MaskPrep` if you need them combined; the legacy `face_hair` output is only kept on the deprecated `GDH_SubjectSegmenter` V1 schema, which auto-upgrades to `GDH_SubjectSegmenterV2`.)*
+`person`, `background`, `clothes`, `face`, `hair`, `skin`, `eyes`, `selected` (all `MASK` `[B, H, W]`, `float32` `0..1`) and `preview` (`IMAGE` `[B, H, W, 3]`), then `mouth` (`MASK`, last so saved workflows keep their wiring). *(Use `face` + `hair` via `selected` or `GDH_MaskPrep` if you need them combined; the legacy `face_hair` output is only kept on the deprecated `GDH_SubjectSegmenter` V1 schema, which auto-upgrades to `GDH_SubjectSegmenterV2`.)*
 
 Contract for Mask Prep (settles GDH-25): `person` and `background` are soft (`background` is exactly `1 - person`); the part masks are near-binary with a thin soft edge. All people in a frame are merged into one mask. Per-person masks, if ever added, come as a new last output. Mask Prep needs no input change.
 

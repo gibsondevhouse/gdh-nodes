@@ -689,6 +689,11 @@
           "id": "keep_loaded",
           "type": "BOOLEAN",
           "optional": false
+        },
+        {
+          "id": "include_mouth",
+          "type": "BOOLEAN",
+          "optional": false
         }
       ],
       "outputs": [
@@ -727,6 +732,10 @@
         {
           "display_name": "preview",
           "type": "IMAGE"
+        },
+        {
+          "display_name": "mouth",
+          "type": "MASK"
         }
       ]
     },
@@ -1137,6 +1146,26 @@
         },
         {
           "id": "eyes_strength",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "mouth_on",
+          "type": "BOOLEAN",
+          "optional": false
+        },
+        {
+          "id": "mouth_mask",
+          "type": "MASK",
+          "optional": true
+        },
+        {
+          "id": "mouth_prompt",
+          "type": "STRING",
+          "optional": false
+        },
+        {
+          "id": "mouth_strength",
           "type": "FLOAT",
           "optional": false
         }
