@@ -74,6 +74,8 @@ PREVIEW_COLORS = {
     "mouth": (1.00, 1.00, 0.20),
 }
 
+# Room for the parser's activations on top of its weights.
+_PARSER_HEADROOM = 2 * 1024**3
 _ROLE_CACHE_MAX = 2
 _ROLE_CACHE_MAX_BYTES = 512 * 1024 * 1024
 _role_cache: "OrderedDict[tuple, tuple[dict[str, torch.Tensor], list[str]]]" = OrderedDict()
@@ -180,7 +182,7 @@ def predict_role_probs(
             )
         for role, m in maps.items():
             m = F.interpolate(m, size=(height, width), mode="bilinear", align_corners=False)
-            out[role].append(m[:, 0].clamp(0.0, 1.0).cpu())
+            out[role].append(m[:, 0].clamp(0.0, 1.0).half().cpu())  # half the RAM when cached
     return {role: torch.cat(frames, dim=0) for role, frames in out.items()}
 
 
@@ -350,6 +352,16 @@ def _torch_device() -> torch.device:
         return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
+def _make_room(model, device: torch.device) -> None:
+    """Ask ComfyUI to move its own models aside before the parser takes GPU memory."""
+    try:
+        import comfy.model_management as mm
+
+        mm.free_memory(mm.module_size(model) + _PARSER_HEADROOM, device)
+    except Exception:
+        logging.debug("[GDH Subject Segmenter] could not ask ComfyUI to free memory", exc_info=True)
+
+
 def load_parser(name: str, keep_loaded: bool):
     """Load a SegFormer parser. Returns ``(model, id2label, device, dtype)``."""
     device = _torch_device()
@@ -381,6 +393,8 @@ def load_parser(name: str, keep_loaded: bool):
         if keep_loaded:
             unload_parsers(keep=name)
             _model_cache[name] = (model, id2label)
+    if device.type != "cpu":
+        _make_room(model, device)
     model.to(device=device, dtype=dtype)
     return model, id2label, device, dtype
 

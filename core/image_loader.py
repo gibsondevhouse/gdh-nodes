@@ -137,13 +137,16 @@ def _resize(rgb: Image.Image, alpha: Image.Image, size: tuple[int, int]):
 
 
 def _to_image_tensor(rgb: Image.Image) -> torch.Tensor:
-    array = np.asarray(rgb, dtype=np.uint8).astype(np.float32) / 255.0
+    array = np.asarray(rgb, dtype=np.uint8).astype(np.float32)
+    array /= 255.0
     return torch.from_numpy(array).unsqueeze(0).contiguous()
 
 
 def _to_mask_tensor(alpha: Image.Image) -> torch.Tensor:
-    array = 1.0 - np.asarray(alpha, dtype=np.uint8).astype(np.float32) / 255.0
-    return torch.from_numpy(np.clip(array, 0.0, 1.0)).unsqueeze(0).contiguous()
+    array = np.asarray(alpha, dtype=np.uint8).astype(np.float32)
+    array /= -255.0
+    array += 1.0
+    return torch.from_numpy(np.clip(array, 0.0, 1.0, out=array)).unsqueeze(0).contiguous()
 
 
 def load_image_file(

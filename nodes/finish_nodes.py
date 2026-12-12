@@ -284,25 +284,32 @@ class GDHTiledFinish(io.ComfyNode):
         rgb = image[..., :3]
         height, width = target_size(image.shape[1], image.shape[2], scale_by)
 
-        if upscale_model is not None and scale_by > 1.0:
-            rgb = _model_upscale(upscale_model, rgb)
-        rgb = _resize(rgb, height, width, "lanczos")
-
-        if redraw_strength > 0:
+        frame_count = rgb.shape[0]
+        upscaler = upscale_model if scale_by > 1.0 else None
+        redrawing = redraw_strength > 0
+        if redrawing:
             count = len(tile_boxes(height, width, tile_size, overlap))
-            total_steps = rgb.shape[0] * count * steps
+            total_steps = frame_count * count * steps
             progress = _progress_bar(total_steps)
-            frames = []
-            for frame in range(rgb.shape[0]):
 
-                def redraw(piece, index, frame=frame):
+        # One image at a time, so a batch never holds several full-size copies of itself.
+        out = None
+        for frame in range(frame_count):
+            piece = rgb[frame : frame + 1]
+            if upscaler is not None:
+                piece = _model_upscale(upscaler, piece)
+            piece = _resize(piece, height, width, "lanczos")
+
+            if redrawing:
+
+                def redraw(tile, index, frame=frame):
                     logging.info(
                         "[GDH Tiled Finish] image %d/%d, tile %d/%d",
-                        frame + 1, rgb.shape[0], index + 1, count,
+                        frame + 1, frame_count, index + 1, count,
                     )
                     done = (frame * count + index) * steps
                     tile_seed = (seed + frame * count + index) % (_MAX_SEED + 1)
-                    latent = {"samples": vae.encode(piece)}
+                    latent = {"samples": vae.encode(tile)}
                     sampled = _sample(
                         model, tile_seed, steps, cfg, sampler_name, scheduler,
                         positive, negative, latent, redraw_strength,
@@ -311,16 +318,14 @@ class GDHTiledFinish(io.ComfyNode):
                     decoded = vae.decode(sampled["samples"])
                     return decoded.reshape(-1, *decoded.shape[-3:])
 
-                frames.append(
-                    apply_tiled(rgb[frame : frame + 1], tile_size, overlap, redraw)
-                )
-            rgb = torch.cat(frames, dim=0)
+                piece = apply_tiled(piece, tile_size, overlap, redraw)
 
-        out = sharpen_image(rgb, sharpen)
-        if image.shape[-1] == 4:
-            alpha = _resize(image[..., 3:4].to(out.device), height, width, "bilinear")
-            out = torch.cat((out, alpha.to(out.dtype)), dim=-1)
-        else:
-            # With every stage off, ``out`` is still a view of the cached input.
-            out = out.clone()
+            piece = sharpen_image(piece, sharpen)
+            if image.shape[-1] == 4:
+                alpha = image[frame : frame + 1, ..., 3:4].to(piece.device)
+                alpha = _resize(alpha, height, width, "bilinear")
+                piece = torch.cat((piece, alpha.to(piece.dtype)), dim=-1)
+            if out is None:
+                out = piece.new_empty((frame_count, *piece.shape[1:]))
+            out[frame] = piece[0]
         return io.NodeOutput(out)

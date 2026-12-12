@@ -187,5 +187,90 @@ class TestInvertDeprecated(unittest.TestCase):
         self.assertTrue(GDHExampleInvert.GET_SCHEMA().is_deprecated)
         self.assertTrue(GDHSubjectSegmenter.GET_SCHEMA().is_deprecated)
 
+
+class TestLanczosTaps(unittest.TestCase):
+    def test_lanczos_resamples_tap_by_tap_with_the_same_result(self):
+        from gdh_nodes.core import inpaint_crop as ic
+
+        x = torch.rand(2, 3, 20, 30)
+        out = ic.resize_nchw(x, 50, 45, "lanczos")
+        idx_h, w_h = ic._lanczos_1d_weights(20, 50, x.device, x.dtype)
+        tmp = (x[:, :, idx_h, :] * w_h.view(1, 1, 50, -1, 1)).sum(dim=3)
+        idx_w, w_w = ic._lanczos_1d_weights(30, 45, x.device, x.dtype)
+        whole = (tmp[:, :, :, idx_w] * w_w.view(1, 1, 1, 45, -1)).sum(dim=4)
+        torch.testing.assert_close(out, whole, atol=1e-5, rtol=0)
+        self.assertTrue(callable(ic._weighted_taps))
+
+
+class TestFinishOneFrameAtATime(unittest.TestCase):
+    def test_upscale_model_gets_one_image_at_a_time(self):
+        from gdh_nodes.nodes import finish_nodes
+
+        seen = []
+
+        def fake_upscale(model, image):
+            seen.append(image.shape[0])
+            return image.repeat_interleave(2, dim=1).repeat_interleave(2, dim=2)
+
+        image = torch.rand(3, 16, 24, 3)
+        with mock.patch.object(finish_nodes, "_model_upscale", fake_upscale):
+            out = finish_nodes.GDHTiledFinish.execute(
+                image=image, scale_by=2.0, redraw_strength=0.0, sharpen=0.0, seed=0, steps=1,
+                cfg=1.0, sampler_name="euler", scheduler="normal", tile_size=1024, overlap=128,
+                upscale_model="m",
+            ).args[0]
+        self.assertEqual(seen, [1, 1, 1])
+        self.assertEqual(tuple(out.shape), (3, 32, 48, 3))
+        self.assertFalse(torch.equal(out[0], out[1]))
+
+
+class TestRoleMapsAreHalf(unittest.TestCase):
+    def test_role_maps_are_kept_in_half_precision(self):
+        from gdh_nodes.core.segmentation import predict_role_probs
+
+        labels = {0: "background", 1: "hair"}
+        roles = predict_role_probs(
+            torch.rand(1, 64, 64, 3), lambda x: torch.zeros(1, 2, 16, 16), labels, long_edge=64
+        )
+        self.assertEqual({t.dtype for t in roles.values()}, {torch.float16})
+
+
+class TestParserAsksForRoom(unittest.TestCase):
+    def test_comfy_is_asked_to_free_memory_before_the_gpu_move(self):
+        import comfy.model_management as mm
+
+        from gdh_nodes.core import segmentation as seg
+
+        seg.clear_caches()
+        self.addCleanup(seg.clear_caches)
+        order = []
+
+        class Model:
+            def to(self, *args, **kwargs):
+                order.append("move")
+                return self
+
+        seg._model_cache["m"] = (Model(), {})
+        with mock.patch.object(seg, "_torch_device", lambda: torch.device("cuda")), \
+                mock.patch.object(mm, "module_size", lambda model: 10), \
+                mock.patch.object(mm, "free_memory", lambda *a, **k: order.append("free")):
+            seg.load_parser("m", True)
+        self.assertEqual(order, ["free", "move"])
+
+
+class TestNoNeedlessCopies(unittest.TestCase):
+    def test_broadcast_does_not_copy_and_results_are_unchanged(self):
+        from gdh_nodes.core.image_loader import _to_mask_tensor
+        from gdh_nodes.core.mask_prep import _broadcast, prepare_mask
+
+        one = torch.rand(1, 8, 8)
+        many = _broadcast(one, 4)
+        self.assertEqual(many.data_ptr(), one.data_ptr())
+        image = torch.rand(1, 8, 8, 3)
+        mask, preview = prepare_mask(torch.zeros(2, 8, 8), image=image)
+        self.assertEqual((tuple(mask.shape), tuple(preview.shape)), ((2, 8, 8), (2, 8, 8, 3)))
+        out = _to_mask_tensor(Image.new("L", (4, 4), 51))
+        self.assertAlmostEqual(float(out[0, 0, 0]), 0.8, places=5)
+
 if __name__ == "__main__":
     unittest.main()

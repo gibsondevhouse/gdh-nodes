@@ -114,7 +114,6 @@ def detail_parts(
     outside the grown, feathered masks keep their values.
     """
     out = image.clone()
-    preview = image[..., :3].clone()
     touched: list[tuple[Job, torch.Tensor]] = []
     for index, job in enumerate(jobs):
         frame = out[job.frame : job.frame + 1]
@@ -130,7 +129,7 @@ def detail_parts(
         new_crop = redraw(crop, crop_mask, job, index)
         stitched, full_mask = stitch_inpaint(new_crop, stitch)
         out[job.frame : job.frame + 1, ..., :3] = stitched.to(out.device, out.dtype)
-        touched.append((job, full_mask.to(preview.device, preview.dtype)))
+        touched.append((job, full_mask.to(out.device, out.dtype)))
         height, width = crop.shape[1:3]
         label = f" (image {job.frame + 1})" if image.shape[0] > 1 else ""
         notes.append(f"{job.part}{label}: redrawn at {width}x{height}")

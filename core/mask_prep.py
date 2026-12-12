@@ -145,7 +145,7 @@ def _resolve_batch(named: dict, prefix: str = _LOG_PREFIX) -> int:
 def _broadcast(tensor: torch.Tensor, batch: int) -> torch.Tensor:
     if tensor.shape[0] == batch:
         return tensor
-    return tensor.expand(batch, *tensor.shape[1:]).clone()
+    return tensor.expand(batch, *tensor.shape[1:])  # read-only view; callers never write to it
 
 
 def _match_size(tensor: torch.Tensor, name: str, size: tuple, *, channels_last: bool) -> torch.Tensor:
@@ -365,7 +365,6 @@ def build_preview(
     rgb = rgb.clamp(0.0, 1.0)
     empty = (mask.amax(dim=(1, 2)) <= 0.0).tolist()
     if any(empty):
-        rgb = rgb.clone()
         height, width = int(mask.shape[1]), int(mask.shape[2])
         marker = None
         for index, is_empty in enumerate(empty):

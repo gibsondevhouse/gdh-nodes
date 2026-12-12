@@ -6,6 +6,12 @@ No version has been tagged yet; `pyproject.toml` reads `0.1.0`.
 
 ## Unreleased
 
+### Stage 21 Phase 02: memory and speed
+
+- **Changed** lanczos resizing works one tap at a time, Tiled Finish works through a batch one image at a time, and needless tensor copies are gone. Peak extra RAM measured on CPU: 24 MP stitch 4575 to 1000 MB, four-image finish 3529 to 669 MB.
+- **Changed** segmenter role maps are kept in half precision, so photos up to about 36 MP stay cached.
+- **Changed** the segmenter asks ComfyUI to free GPU memory before loading a parsing model.
+
 ### Stage 21 Phase 01: wrong or silent results
 
 - **Changed** `GDH_SDXLKSampler` now stops with an error when no steps would run, or when `add_noise` is disabled with no latent. Workflows that relied on either need their values fixed.
