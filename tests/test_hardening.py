@@ -257,5 +257,20 @@ class TestParserAsksForRoom(unittest.TestCase):
             seg.load_parser("m", True)
         self.assertEqual(order, ["free", "move"])
 
+
+class TestNoNeedlessCopies(unittest.TestCase):
+    def test_broadcast_does_not_copy_and_results_are_unchanged(self):
+        from gdh_nodes.core.image_loader import _to_mask_tensor
+        from gdh_nodes.core.mask_prep import _broadcast, prepare_mask
+
+        one = torch.rand(1, 8, 8)
+        many = _broadcast(one, 4)
+        self.assertEqual(many.data_ptr(), one.data_ptr())
+        image = torch.rand(1, 8, 8, 3)
+        mask, preview = prepare_mask(torch.zeros(2, 8, 8), image=image)
+        self.assertEqual((tuple(mask.shape), tuple(preview.shape)), ((2, 8, 8), (2, 8, 8, 3)))
+        out = _to_mask_tensor(Image.new("L", (4, 4), 51))
+        self.assertAlmostEqual(float(out[0, 0, 0]), 0.8, places=5)
+
 if __name__ == "__main__":
     unittest.main()
