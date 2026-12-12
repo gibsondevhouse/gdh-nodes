@@ -8,7 +8,7 @@ No version has been tagged yet; `pyproject.toml` reads `0.1.0`.
 
 ### Stage 21 Phase 04: proof
 
-- **Added** a GitHub workflow that runs the tests, lint and manifest check; tests now also run on a machine with no GPU.
+- **Changed** the tests also run on a machine with no GPU. Testing stays local (`scripts\test.ps1`); there is no hosted CI.
 - **Fixed** the Tiled Finish and Region Detail example workflows still randomising the seed, and the KSampler zero-step error giving the wrong advice when `end_at_step` is the limit.
 
 ### Stage 21 Phase 03: clarity and compatibility
