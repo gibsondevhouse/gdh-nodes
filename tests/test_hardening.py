@@ -53,5 +53,14 @@ class TestErrorNamesItsNode(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "^GDH Inpaint Stitch:"):
             stitch_inpaint(torch.zeros(4, 4), payload)
 
+
+class TestCacheKeyShape(unittest.TestCase):
+    def test_same_bytes_different_shape_do_not_collide(self):
+        from gdh_nodes.core.segmentation import image_digest
+
+        self.assertNotEqual(
+            image_digest(torch.zeros(1, 64, 96, 3)), image_digest(torch.zeros(1, 96, 64, 3))
+        )
+
 if __name__ == "__main__":
     unittest.main()
