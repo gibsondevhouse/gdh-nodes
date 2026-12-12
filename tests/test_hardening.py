@@ -272,5 +272,18 @@ class TestNoNeedlessCopies(unittest.TestCase):
         out = _to_mask_tensor(Image.new("L", (4, 4), 51))
         self.assertAlmostEqual(float(out[0, 0, 0]), 0.8, places=5)
 
+
+class TestTooltipsSayTheTruth(unittest.TestCase):
+    def test_step_and_crop_tooltips(self):
+        from gdh_nodes.nodes.detail_nodes import GDHRegionDetail
+        from gdh_nodes.nodes.sampler_nodes import GDHSDXLKSampler
+
+        def tip(node, name):
+            return next(i for i in node.GET_SCHEMA().inputs if i.id == name).tooltip
+
+        self.assertIn("not included", tip(GDHSDXLKSampler, "end_at_step"))
+        self.assertIn("start_at_step", tip(GDHSDXLKSampler, "latent_image"))
+        self.assertIn("ControlNet", tip(GDHRegionDetail, "positive"))
+
 if __name__ == "__main__":
     unittest.main()

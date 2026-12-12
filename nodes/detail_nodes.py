@@ -114,7 +114,8 @@ class GDHRegionDetail(io.ComfyNode):
             io.Vae.Input("vae", optional=True, lazy=True, tooltip="VAE matching model."),
             io.Conditioning.Input(
                 "positive", optional=True, lazy=True,
-                tooltip="Used for any part whose prompt is empty.",
+                tooltip="Used for any part whose prompt is empty. ControlNet and area "
+                "conditioning are not cropped to match each part.",
             ),
             io.Conditioning.Input(
                 "negative", optional=True, lazy=True, tooltip="What every part should avoid."

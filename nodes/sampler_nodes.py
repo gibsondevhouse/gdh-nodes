@@ -158,7 +158,8 @@ class GDHSDXLKSampler(io.ComfyNode):
                     optional=True,
                     tooltip=(
                         "Optional external LATENT input. When connected, overrides "
-                        "latent_resolution and batch_size (useful for img2img or handover Pass 2)."
+                        "latent_resolution and batch_size. For img2img, raise start_at_step to keep more "
+                        "of it: start_at_step = steps x (1 - repaint amount)."
                     ),
                 ),
                 io.DynamicCombo.Input(
@@ -235,7 +236,7 @@ class GDHSDXLKSampler(io.ComfyNode):
                     default=MAX_STEPS,
                     min=0,
                     max=MAX_STEPS,
-                    tooltip="Final step index of the schedule to execute (clamped to steps).",
+                    tooltip="Step to stop before (not included). Values above steps run to the end.",
                 ),
                 io.Boolean.Input(
                     "return_with_leftover_noise",
