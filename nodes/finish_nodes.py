@@ -210,8 +210,8 @@ class GDHTiledFinish(io.ComfyNode):
                     step=64,
                     advanced=True,
                     tooltip=(
-                        "Preferred tile edge. Tiles may grow by up to 1/8 to fit the image. 1024 "
-                        "suits SDXL; lower it if VRAM runs out."
+                        "Preferred tile edge. Tiles are fitted to the image, so they can be smaller "
+                        "or up to 1/8 larger. 1024 suits SDXL; lower it if VRAM runs out."
                     ),
                 ),
                 io.Int.Input(
