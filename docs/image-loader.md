@@ -2,7 +2,7 @@
 
 `GDH_ImageLoader` — category `GDH/Loaders`
 
-Loads one photo from ComfyUI's `input` folder and hands the rest of the pack a clean starting point: rotated upright, an RGB image, a mask that always matches the image size, the width and height, the filename, and an optional SDXL-sized copy with the original kept for paste-back.
+Loads one photo from ComfyUI's `input`, `temp` or `output` folder and hands the rest of the pack a clean starting point: rotated upright, an RGB image, a mask that always matches the image size, the width and height, the filename, and an optional SDXL-sized copy with the original kept for paste-back.
 
 > [!NOTE]
 > Status: **approved 2026-12-07, built; live ComfyUI verification pending** ([GDH-57](https://linear.app/gdh-nodes/issue/GDH-57)). Input and output IDs and order below become permanent once `node-manifest.json` locks.
@@ -14,7 +14,7 @@ Core `LoadImage` already rotates from EXIF, reads PNG alpha as a mask and offers
 1. **The mask always matches the image.** Core returns a 64×64 zero mask when the file has no alpha. Wired into `GDH_MaskPrep` that is a size mismatch error. Here the mask is always `[1, H, W]` at the image's size (all zeros when nothing is painted).
 2. **`width`, `height` and `filename` outputs**, so Save Image prefixes and size-aware nodes need no extra nodes.
 3. **Optional SDXL resize with the original kept**, replacing `LoadImage` + `ImageScaleToTotalPixels` + `GetImageSize` + a string split.
-4. **Safer loading**: path checked to stay inside the input folder, first frame only, and odd formats (16-bit, palette, CMYK, phone multi-picture JPEG) handled.
+4. **Safer loading**: path checked to stay inside ComfyUI's input, temp and output folders, first frame only, and odd formats (16-bit, palette, CMYK, phone multi-picture JPEG) handled.
 
 ## Mask and transparency are one thing
 
@@ -58,7 +58,7 @@ Because the node has no `IMAGE` input, bypass has nothing to pass through; bypas
 5. **Mask.** `1 - alpha / 255`. No alpha means an all-zero mask at image size, and an info line is logged ("no transparent or painted area").
 6. **Resize (only if on).**
    - `scale = sqrt(1 048 576 / (W × H))`, then each side is `max(multiple_of, round(side × scale / multiple_of) × multiple_of)`.
-   - Aspect ratio is kept except for the rounding, which can stretch up to about 3% on a side (a 3:2 photo becomes 1280×832). Paste-back resizes to the original size, which undoes it exactly. Smaller photos are scaled **up** because SDXL wants about 1 MP.
+   - Aspect ratio is kept except for the rounding, which usually stretches under 4% on a side, and up to about 7% for unusual shapes (a 3:2 photo becomes 1280×832). Paste-back resizes to the original size, which undoes it exactly. Smaller photos are scaled **up** because SDXL wants about 1 MP.
    - Image uses Lanczos. The mask uses antialiased bilinear and is clamped to `0..1`, so a soft painted edge stays soft.
 7. **Tensors.** `float32`, batch dimension kept (`B = 1`), returned as new tensors every run.
 
