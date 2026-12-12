@@ -39,5 +39,19 @@ class TestAspectTolerance(unittest.TestCase):
         mask = inpaint_crop._match_mask_to_image(torch.zeros(1, height, width), "mask", 1000, 1642)
         self.assertEqual(mask.shape[1:], (1000, 1642))
 
+
+class TestErrorNamesItsNode(unittest.TestCase):
+    def test_inpaint_errors_name_the_inpaint_nodes(self):
+        from gdh_nodes.core.inpaint_crop import crop_for_inpaint
+        from gdh_nodes.core.inpaint_stitch import stitch_inpaint
+
+        with self.assertRaisesRegex(ValueError, "^GDH Inpaint Crop:"):
+            crop_for_inpaint(torch.zeros(4, 4), torch.zeros(1, 4, 4))
+        mask = torch.zeros(1, 64, 64)
+        mask[:, 16:48, 16:48] = 1.0
+        payload = crop_for_inpaint(torch.zeros(1, 64, 64, 3), mask)[2]
+        with self.assertRaisesRegex(ValueError, "^GDH Inpaint Stitch:"):
+            stitch_inpaint(torch.zeros(4, 4), payload)
+
 if __name__ == "__main__":
     unittest.main()
