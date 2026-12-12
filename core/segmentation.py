@@ -180,7 +180,7 @@ def predict_role_probs(
             )
         for role, m in maps.items():
             m = F.interpolate(m, size=(height, width), mode="bilinear", align_corners=False)
-            out[role].append(m[:, 0].clamp(0.0, 1.0).cpu())
+            out[role].append(m[:, 0].clamp(0.0, 1.0).half().cpu())  # half the RAM when cached
     return {role: torch.cat(frames, dim=0) for role, frames in out.items()}
 
 

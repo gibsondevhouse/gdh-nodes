@@ -83,7 +83,7 @@ class TestPredict(unittest.TestCase):
     def test_shapes_and_range(self):
         for role, tensor in self.probs.items():
             self.assertEqual(tensor.shape, (2, 64, 96), role)
-            self.assertEqual(tensor.dtype, torch.float32)
+            self.assertEqual(tensor.dtype, torch.float16)  # kept half in RAM; build_masks widens it
             self.assertGreaterEqual(float(tensor.min()), 0.0)
             self.assertLessEqual(float(tensor.max()), 1.0)
 
