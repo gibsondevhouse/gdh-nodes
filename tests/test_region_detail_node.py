@@ -40,7 +40,7 @@ def _settings(**kwargs):
         seed=1, steps=4, cfg=5.0, sampler_name="euler", scheduler="normal", grow=0, feather=0,
         model="model", clip=_FakeClip(), vae=_FakeVae(), positive="base", negative="neg",
     )
-    for part in ("clothes", "hair", "face", "eyes"):
+    for part in ("clothes", "hair", "face", "eyes", "mouth"):
         settings.update({f"{part}_on": True, f"{part}_prompt": "", f"{part}_strength": 0.4})
     settings.update(kwargs)
     return settings
@@ -51,7 +51,7 @@ class TestNode(unittest.TestCase):
         ids = [i.id for i in GDHRegionDetail.GET_SCHEMA().inputs]
         self.assertEqual(ids[:6], ["image", "model", "clip", "vae", "positive", "negative"])
         self.assertEqual(ids[13:17], ["clothes_on", "clothes_mask", "clothes_prompt", "clothes_strength"])
-        self.assertEqual(ids[-4:], ["eyes_on", "eyes_mask", "eyes_prompt", "eyes_strength"])
+        self.assertEqual(ids[-4:], ["mouth_on", "mouth_mask", "mouth_prompt", "mouth_strength"])
 
     def test_part_prompt_overrides_positive_and_strength_is_used(self):
         calls = []
