@@ -314,5 +314,23 @@ class TestResultsShownOnNode(unittest.TestCase):
             node.execute(**kwargs)
         self.assertEqual(shown, [(1, 8, 8, 3)])
 
+
+class TestLoaderFollowsComfyDtype(unittest.TestCase):
+    def test_outputs_use_the_intermediate_dtype(self):
+        import comfy.model_management as mm
+        import folder_paths
+
+        from gdh_nodes.nodes import image_nodes
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "a.png")
+            Image.new("RGB", (64, 64)).save(path)
+            with mock.patch.object(folder_paths, "exists_annotated_filepath", lambda name: True), \
+                    mock.patch.object(folder_paths, "get_annotated_filepath", lambda name: path), \
+                    mock.patch.object(image_nodes, "_allowed_dirs", lambda: [folder]), \
+                    mock.patch.object(mm, "intermediate_dtype", lambda: torch.float16):
+                out = image_nodes.GDHImageLoader.execute(image="a.png").args
+        self.assertEqual({out[0].dtype, out[1].dtype, out[5].dtype}, {torch.float16})
+
 if __name__ == "__main__":
     unittest.main()
