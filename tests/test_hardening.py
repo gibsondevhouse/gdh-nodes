@@ -223,5 +223,16 @@ class TestFinishOneFrameAtATime(unittest.TestCase):
         self.assertEqual(tuple(out.shape), (3, 32, 48, 3))
         self.assertFalse(torch.equal(out[0], out[1]))
 
+
+class TestRoleMapsAreHalf(unittest.TestCase):
+    def test_role_maps_are_kept_in_half_precision(self):
+        from gdh_nodes.core.segmentation import predict_role_probs
+
+        labels = {0: "background", 1: "hair"}
+        roles = predict_role_probs(
+            torch.rand(1, 64, 64, 3), lambda x: torch.zeros(1, 2, 16, 16), labels, long_edge=64
+        )
+        self.assertEqual({t.dtype for t in roles.values()}, {torch.float16})
+
 if __name__ == "__main__":
     unittest.main()
