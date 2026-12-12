@@ -154,5 +154,17 @@ class TestDark16Bit(unittest.TestCase):
             rgb, _ = read_upright(path)
         self.assertLessEqual(max(rgb.getextrema()[0]), 1)
 
+
+class TestRegionNothingToDo(unittest.TestCase):
+    def test_nothing_to_redraw_is_logged(self):
+        from gdh_nodes.nodes.detail_nodes import GDHRegionDetail
+
+        with self.assertLogs(level=logging.WARNING) as logs:
+            GDHRegionDetail.execute(
+                image=torch.zeros(1, 16, 16, 3), seed=0, steps=1, cfg=1.0, sampler_name="euler",
+                scheduler="normal", grow=0, feather=0, face_on=True,
+            )
+        self.assertIn("nothing to redraw", "\n".join(logs.output))
+
 if __name__ == "__main__":
     unittest.main()
