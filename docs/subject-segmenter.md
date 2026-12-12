@@ -81,7 +81,7 @@ Take only eyes and mouth from the face parser. Its `face` mask also covers shoul
 | --- | --- | --- | --- | --- |
 | 1 | `image` | `IMAGE` | n/a | Original, untouched photo. |
 | 2 | `parsing_model` | combo | first installed | Model folders in `models/gdh_segmentation`. |
-| 3 to 9 | `include_person`, `include_background`, `include_clothes`, `include_face`, `include_hair`, `include_skin`, `include_eyes` | boolean | on | The checkboxes. |
+| 3 to 9 | `include_person`, `include_background`, `include_clothes`, `include_face`, `include_hair`, `include_skin`, `include_eyes` | boolean | on, except `include_background` | The checkboxes. Person plus background is the whole picture. |
 | 10 | `threshold` *(advanced)* | float `0.05..0.95` | `0.5` | Certainty needed for clothes/face/hair/skin/eyes. Narrow soft edge of +/-0.1 around it. |
 | 11 | `analysis_long_edge` *(advanced)* | int `256..2048`, step 32 | `768` | Size the photo is analyzed at; masks are scaled back. |
 | 12 | `preview_opacity` *(advanced)* | float `0..1` | `0.45` | Tint strength of `preview`. |
