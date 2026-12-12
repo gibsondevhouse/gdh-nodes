@@ -283,14 +283,15 @@ class GDHSubjectSegmenterV2(io.ComfyNode):
             node_id="GDH_SubjectSegmenterV2",
             display_name="GDH Subject Segmenter",
             category="GDH/Masking",
-            description=_DESCRIPTION,
-            search_aliases=_SEARCH_ALIASES,
+            description=f"{_DESCRIPTION} Also a mouth and teeth mask with a face-parsing model.",
+            search_aliases=[*_SEARCH_ALIASES, "mouth mask", "teeth mask"],
             is_output_node=False,
             enable_expand=False,
             inputs=[
                 *_common_inputs(),
                 io.Boolean.Input(
                     "include_mouth",
+                    optional=True,
                     default=False,
                     label_on="on",
                     label_off="off",
