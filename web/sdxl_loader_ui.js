@@ -85,12 +85,14 @@ function syncSlots(node) {
     syncButtons(node, count);
 }
 
-function resizeNode(node) {
+function resizeNode(node, { keepHeight = false } = {}) {
     if (typeof node.computeSize !== "function" || typeof node.setSize !== "function") return;
     // Hidden widgets drop out of computeSize, so re-apply its minimum width
     // while keeping whatever width the user dragged the node to.
     const [minWidth, height] = node.computeSize();
-    node.setSize([Math.max(node.size?.[0] ?? 0, minWidth), height]);
+    // On load, a height the user dragged the node to is theirs to keep.
+    const tall = keepHeight ? Math.max(node.size?.[1] ?? 0, height) : height;
+    node.setSize([Math.max(node.size?.[0] ?? 0, minWidth), tall]);
     markDirty(node);
 }
 
@@ -322,26 +324,26 @@ export function ensureUi(node) {
     }
 }
 
-export function refreshNode(node) {
+export function refreshNode(node, options) {
     ensureUi(node);
     syncToggle(node);
     // Restored or replaced widgets can miss the first wrap; configure() and
     // later refreshes are the reliable second pass.
     wrapStrengthWidgets(node);
     syncSlots(node);
-    resizeNode(node);
+    resizeNode(node, options);
 }
 
-export function setupNode(node, retries = 2) {
+export function setupNode(node, retries = 2, options) {
     if (!node || node[READY_FLAG]) return;
     if (!findWidget(node, COUNT_WIDGET)) {
         if (retries > 0) {
             // Some frontend builds can deliver widgets a tick after creation;
             // wait before appending UI widgets so they always land at the end.
-            setTimeout(() => setupNode(node, retries - 1), 0);
+            setTimeout(() => setupNode(node, retries - 1, options), 0);
         }
         return;
     }
-    refreshNode(node);
+    refreshNode(node, options);
     node[READY_FLAG] = true;
 }
