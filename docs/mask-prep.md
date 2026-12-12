@@ -5,7 +5,7 @@
 Prepares a `[B, H, W]` mask in one step: invert, speck removal, solidify, small-hole fill, smooth grow/shrink, outward contour feathering, optional protected area (with halo), and a tinted overlay `preview`. Replaces `GrowMask` + `FeatherMask` + `InvertMask` + `MaskComposite` chains, and adds true **contour feathering** (ComfyUI's built-in `FeatherMask` only fades the four outer borders of the canvas).
 
 > [!NOTE]
-> Status: implemented (core, node, unit tests, example workflow). Live ComfyUI verification is pending. Contract approved 2026-12-07 after critique. Decisions are tracked as sub-issues of [GDH-6](https://linear.app/gdh-nodes/issue/GDH-6/stage-05-gdh-maskprep-reusable-mask-grow-feather-subtract-and-preview): GDH-18 to GDH-29. Input IDs, types, defaults and order below become permanent once `node-manifest.json` locks.
+> Status: implemented (core, node, unit tests, example workflow). Run verified in ComfyUI 0.48.2 through the API on 2026-12-12; the MaskEditor and canvas steps are still to be checked by hand. Contract approved 2026-12-07 after critique. Decisions are tracked as sub-issues of [GDH-6](https://linear.app/gdh-nodes/issue/GDH-6/stage-05-gdh-maskprep-reusable-mask-grow-feather-subtract-and-preview): GDH-18 to GDH-29. Input IDs, types, defaults and order below become permanent once `node-manifest.json` locks.
 
 ## Ownership boundary
 

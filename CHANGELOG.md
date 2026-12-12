@@ -6,6 +6,11 @@ No version has been tagged yet; `pyproject.toml` reads `0.1.0`.
 
 ## Unreleased
 
+### Stage 21 Phase 04: proof
+
+- **Added** a GitHub workflow that runs the tests, lint and manifest check; tests now also run on a machine with no GPU.
+- **Fixed** the Tiled Finish and Region Detail example workflows still randomising the seed, and the KSampler zero-step error giving the wrong advice when `end_at_step` is the limit.
+
 ### Stage 21 Phase 03: clarity and compatibility
 
 - **Changed** tooltips now say `end_at_step` is exclusive, how to do img2img, and that ControlNet and area conditioning are not cropped in Region Detail.
