@@ -121,7 +121,7 @@ class TestCropForInpaint(unittest.TestCase):
 
         # >5% off
         bad = _rect_mask(1, 500, 800, 100, 300, 100, 300)
-        with self.assertRaisesRegex(ValueError, "5%"):
+        with self.assertRaisesRegex(ValueError, "7%"):
             crop_for_inpaint(img, bad)
 
     def test_batch_broadcast_shared_and_rgba(self):

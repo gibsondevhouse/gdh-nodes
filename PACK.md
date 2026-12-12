@@ -22,12 +22,15 @@ Personal-first, shareable ComfyUI V3 (`comfy_api.latest`) custom node pack focus
 | `GDH_SDXLKSampler` | `GDH/Sampling` | SDXL KSampler with 9 resolution presets (`Custom` escape hatch) & handover controls | [docs/sdxl-ksampler.md](docs/sdxl-ksampler.md) |
 | `GDH_SDXLPrompt` | `GDH/Conditioning` | SDXL positive + negative conditioning: prompt, scene/style parts, quality & negative presets, size conditioning that matches the sampled latent | [docs/sdxl-prompt.md](docs/sdxl-prompt.md) |
 | `GDH_MaskPrep` | `GDH/Masking` | Mask cleanup, grow/shrink, outward feather, protected area and tinted preview in one deterministic step | [docs/mask-prep.md](docs/mask-prep.md) |
-| `GDH_SubjectSegmenter` | `GDH/Masking` | Checkbox auto-masking: person, background, clothes, face, hair, skin, eyes plus a color-coded preview, from swappable SegFormer parsing models | [docs/subject-segmenter.md](docs/subject-segmenter.md) |
+| `GDH_SubjectSegmenter` | `GDH/Masking` | **Deprecated, use V2.** Checkbox auto-masking: person, background, clothes, face, hair, skin, eyes plus a color-coded preview, from swappable SegFormer parsing models | [docs/subject-segmenter.md](docs/subject-segmenter.md) |
 | `GDH_ImageLoader` | `GDH/Loaders` | Photo loader: EXIF rotate, size-matched mask from alpha or MaskEditor, width/height/filename, optional SDXL resize with the original kept | [docs/image-loader.md](docs/image-loader.md) |
-| `GDH_SubjectSegmenterV2` | `GDH/Masking` | Checkbox auto-masking (person, background, clothes, face, hair, skin, eyes, selected, preview) via SegFormer models | [docs/subject-segmenter.md](docs/subject-segmenter.md) |
+| `GDH_SubjectSegmenterV2` | `GDH/Masking` | Checkbox auto-masking (person, background, clothes, face, hair, skin, eyes, selected, preview, mouth) via SegFormer body and face parsing models | [docs/subject-segmenter.md](docs/subject-segmenter.md) |
 | `GDH_InpaintCrop` | `GDH/Inpaint` | Crop & scale to an SDXL bucket (or Full Canvas) with typed `GDH_STITCH` payload and crop preview | [docs/inpaint-crop-stitch.md](docs/inpaint-crop-stitch.md) |
 | `GDH_InpaintStitch` | `GDH/Inpaint` | Paste a sampled crop back into the untouched full-resolution original photo | [docs/inpaint-crop-stitch.md](docs/inpaint-crop-stitch.md) |
-| `GDH_ExampleInvert` | `GDH/Examples` | Starter dev-only example node blending an image with its RGB-inverted copy (alpha preserved) | — |
+| `GDH_TiledFinish` | `GDH/Image` | Upscale, tiled redraw and sharpen for a finished image | [docs/tiled-finish.md](docs/tiled-finish.md) |
+| `GDH_UpscaleLoader` | `GDH/Loaders` | Upscale model plus an upscale-only prompt | [docs/upscale-loader.md](docs/upscale-loader.md) |
+| `GDH_RegionDetail` | `GDH/Image` | Redraw selected subject parts before upscaling | [docs/region-detail.md](docs/region-detail.md) |
+| `GDH_ExampleInvert` | `GDH/Examples` | **Deprecated.** Starter dev-only example node blending an image with its RGB-inverted copy (alpha preserved) | — |
 
 ## Roadmap
 

@@ -4,7 +4,7 @@
     "GDH_ExampleInvert": {
       "category": "GDH/Examples",
       "is_dev_only": true,
-      "is_deprecated": false,
+      "is_deprecated": true,
       "inputs": [
         {
           "id": "image",
@@ -689,6 +689,11 @@
           "id": "keep_loaded",
           "type": "BOOLEAN",
           "optional": false
+        },
+        {
+          "id": "include_mouth",
+          "type": "BOOLEAN",
+          "optional": true
         }
       ],
       "outputs": [
@@ -727,6 +732,10 @@
         {
           "display_name": "preview",
           "type": "IMAGE"
+        },
+        {
+          "display_name": "mouth",
+          "type": "MASK"
         }
       ]
     },
@@ -844,6 +853,335 @@
         {
           "display_name": "mask",
           "type": "MASK"
+        }
+      ]
+    },
+    "GDH_TiledFinish": {
+      "category": "GDH/Image",
+      "is_dev_only": false,
+      "is_deprecated": false,
+      "inputs": [
+        {
+          "id": "image",
+          "type": "IMAGE",
+          "optional": false
+        },
+        {
+          "id": "model",
+          "type": "MODEL",
+          "optional": true
+        },
+        {
+          "id": "positive",
+          "type": "CONDITIONING",
+          "optional": true
+        },
+        {
+          "id": "negative",
+          "type": "CONDITIONING",
+          "optional": true
+        },
+        {
+          "id": "vae",
+          "type": "VAE",
+          "optional": true
+        },
+        {
+          "id": "scale_by",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "redraw_strength",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "sharpen",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "seed",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "steps",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "cfg",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "sampler_name",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "scheduler",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "tile_size",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "overlap",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "upscale_model",
+          "type": "UPSCALE_MODEL",
+          "optional": true
+        }
+      ],
+      "outputs": [
+        {
+          "display_name": "image",
+          "type": "IMAGE"
+        }
+      ]
+    },
+    "GDH_UpscaleLoader": {
+      "category": "GDH/Loaders",
+      "is_dev_only": false,
+      "is_deprecated": false,
+      "inputs": [
+        {
+          "id": "model_name",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "clip",
+          "type": "CLIP",
+          "optional": false
+        },
+        {
+          "id": "prompt",
+          "type": "STRING",
+          "optional": false
+        },
+        {
+          "id": "negative_prompt",
+          "type": "STRING",
+          "optional": false
+        },
+        {
+          "id": "base_text",
+          "type": "STRING",
+          "optional": true
+        }
+      ],
+      "outputs": [
+        {
+          "display_name": "upscale_model",
+          "type": "UPSCALE_MODEL"
+        },
+        {
+          "display_name": "positive",
+          "type": "CONDITIONING"
+        },
+        {
+          "display_name": "negative",
+          "type": "CONDITIONING"
+        },
+        {
+          "display_name": "positive_text",
+          "type": "STRING"
+        }
+      ]
+    },
+    "GDH_RegionDetail": {
+      "category": "GDH/Image",
+      "is_dev_only": false,
+      "is_deprecated": false,
+      "inputs": [
+        {
+          "id": "image",
+          "type": "IMAGE",
+          "optional": false
+        },
+        {
+          "id": "model",
+          "type": "MODEL",
+          "optional": true
+        },
+        {
+          "id": "clip",
+          "type": "CLIP",
+          "optional": true
+        },
+        {
+          "id": "vae",
+          "type": "VAE",
+          "optional": true
+        },
+        {
+          "id": "positive",
+          "type": "CONDITIONING",
+          "optional": true
+        },
+        {
+          "id": "negative",
+          "type": "CONDITIONING",
+          "optional": true
+        },
+        {
+          "id": "seed",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "steps",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "cfg",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "sampler_name",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "scheduler",
+          "type": "COMBO",
+          "optional": false
+        },
+        {
+          "id": "grow",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "feather",
+          "type": "INT",
+          "optional": false
+        },
+        {
+          "id": "clothes_on",
+          "type": "BOOLEAN",
+          "optional": false
+        },
+        {
+          "id": "clothes_mask",
+          "type": "MASK",
+          "optional": true
+        },
+        {
+          "id": "clothes_prompt",
+          "type": "STRING",
+          "optional": false
+        },
+        {
+          "id": "clothes_strength",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "hair_on",
+          "type": "BOOLEAN",
+          "optional": false
+        },
+        {
+          "id": "hair_mask",
+          "type": "MASK",
+          "optional": true
+        },
+        {
+          "id": "hair_prompt",
+          "type": "STRING",
+          "optional": false
+        },
+        {
+          "id": "hair_strength",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "face_on",
+          "type": "BOOLEAN",
+          "optional": false
+        },
+        {
+          "id": "face_mask",
+          "type": "MASK",
+          "optional": true
+        },
+        {
+          "id": "face_prompt",
+          "type": "STRING",
+          "optional": false
+        },
+        {
+          "id": "face_strength",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "eyes_on",
+          "type": "BOOLEAN",
+          "optional": false
+        },
+        {
+          "id": "eyes_mask",
+          "type": "MASK",
+          "optional": true
+        },
+        {
+          "id": "eyes_prompt",
+          "type": "STRING",
+          "optional": false
+        },
+        {
+          "id": "eyes_strength",
+          "type": "FLOAT",
+          "optional": false
+        },
+        {
+          "id": "mouth_on",
+          "type": "BOOLEAN",
+          "optional": true
+        },
+        {
+          "id": "mouth_mask",
+          "type": "MASK",
+          "optional": true
+        },
+        {
+          "id": "mouth_prompt",
+          "type": "STRING",
+          "optional": true
+        },
+        {
+          "id": "mouth_strength",
+          "type": "FLOAT",
+          "optional": true
+        }
+      ],
+      "outputs": [
+        {
+          "display_name": "image",
+          "type": "IMAGE"
+        },
+        {
+          "display_name": "preview",
+          "type": "IMAGE"
+        },
+        {
+          "display_name": "report",
+          "type": "STRING"
         }
       ]
     }

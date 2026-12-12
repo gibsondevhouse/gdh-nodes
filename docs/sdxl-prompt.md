@@ -51,7 +51,7 @@ negative = [preset if Pony] , negative_prompt , [preset otherwise]
 SDXL takes its overall look (the "pooled" vector) from the **first ~75 tokens** of the positive, from its larger text encoder only. Text after that still guides details but no longer shapes the overall image. So:
 
 - `prompt` comes first, followed by the shared `scene` and `style`.
-- If the positive runs past ~75 tokens, the console shows a warning naming which parts (`scene`, `style`, quality tags) start after that point. Shorten the prompt or move key words earlier.
+- If the positive runs past ~75 tokens, the console shows a warning naming which parts (`scene`, `style`, quality tags) start after that point. Shorten the prompt or move key words earlier. A long `prompt` with nothing after it does not warn.
 
 ### Parentheses warning
 

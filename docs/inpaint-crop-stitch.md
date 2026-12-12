@@ -3,7 +3,7 @@
 `GDH_InpaintCrop` and `GDH_InpaintStitch` — category `GDH/Inpaint`
 
 > [!NOTE]
-> Status: **Implemented (core, V3 nodes, unit tests). Live ComfyUI verification pending.** Tracked by [GDH-8](https://linear.app/gdh-nodes/issue/GDH-8). Input IDs, types, defaults and order below are locked in `node-manifest.json`.
+> Status: **Implemented (core, V3 nodes, unit tests). Run verified in ComfyUI 0.48.2 through the API on 2026-12-12; the MaskEditor and canvas steps are still to be checked by hand.** Tracked by [GDH-8](https://linear.app/gdh-nodes/issue/GDH-8). Input IDs, types, defaults and order below are locked in `node-manifest.json`.
 
 ## The job
 
@@ -70,10 +70,10 @@ No blend, grow or color knobs on purpose. The paste alpha is the mask exactly as
 ## How the crop works
 
 1. **Find the box.** In `Crop & Stitch`, take the bounding box of mask values above `bbox_threshold` (and of `context_mask`, if wired), then grow it by `context` percent on each side.
-2. **Fit the shape.** Pick the SDXL bucket closest to the box's aspect ratio and widen the box (never squash it) to that ratio. Enforce `min_crop_size`.
+2. **Fit the shape.** Pick the SDXL bucket closest to the box's aspect ratio and widen the box to that ratio. If the photo is too small to widen into, the crop is stretched instead (the stitch undoes it) and the console says by how much. Enforce `min_crop_size`.
 3. **Fit the photo.** Shift the box inside the photo. If it is still larger than the photo on one side, the missing strip is filled with `edge_fill` and recorded as padding, so it is cut off again at stitch time.
 4. **Scale.** Resize to the bucket size (or `Keep size`, rounded to `multiple_of`).
-5. **`Full Canvas`.** The box is the whole photo. It is scaled to about 1 MP keeping its shape, with sides rounded to `multiple_of` (a stretch of up to about 3%, the same rule as the Image Loader). If the photo already is that size, nothing is resized.
+5. **`Full Canvas`.** The box is the whole photo. It is scaled to about 1 MP keeping its shape, with sides rounded to `multiple_of` (usually a stretch of under 4%, the same rule as the Image Loader). If the photo already is that size, nothing is resized.
 6. **Batches.** `B >= 1`. A single mask or image broadcasts against a larger batch. Two different `B > 1` raise an error naming both.
 
 ## How the stitch works
@@ -81,7 +81,7 @@ No blend, grow or color knobs on purpose. The paste alpha is the mask exactly as
 1. Check that `image` matches the crop size and batch. Same shape ratio but another size (a sampler upscale): resized with a warning. Different shape: error naming both sizes and the fix.
 2. Scale the result back to the box size (area averaging down, `lanczos` up), cut off any edge padding.
 3. Blend into the original: `out = original * (1 - m) + result * m`, where `m` is the full-resolution mask sliced to the box. Outside the mask the original is untouched. RGBA photos keep their alpha untouched.
-4. Nothing is changed in place. The stitch payload holds references to the cached photo and mask, never copies that get edited.
+4. Nothing is changed in place. The stitch payload keeps its own normalized copy of the photo, plus the mask.
 
 Because the paste uses the mask as alpha, `GDH_MaskPrep`'s `feather_mode = outward` gives a seam that fades away from the repainted area, and `protect_mask` keeps faces exactly original. If you see a hard seam, raise the Mask Prep `feather`, not anything here.
 
@@ -92,7 +92,7 @@ Because the paste uses the mask as alpha, `GDH_MaskPrep`'s `feather_mode = outwa
 | Mask touches the photo edge | Box shifts inward. Padding is used only when the box cannot fit at all. |
 | Two people far apart | One box covers both, so detail per person drops. Use `Full Canvas` or run Step 2 per person. Per-region crops are deliberately not built now. |
 | Empty mask | `error` names the frame and the fix, or `full canvas` for that frame. In `Full Canvas` mode an empty mask is allowed and logs a warning. |
-| Mask size differs from `image` | Resized to the photo size if the shape ratio is within 5%, with a warning. Otherwise error naming both sizes. |
+| Mask size differs from `image` | Resized to the photo size if the shape ratio is within 7%, with a warning. Otherwise error naming both sizes. |
 | Sampler returns another size | See stitch step 1. |
 | Soft mask (0..1) | Used as is for the paste alpha. |
 | Output size not divisible by 8 | Never happens: every target size is a multiple of 8. |
@@ -117,7 +117,7 @@ Wire `preview` to `Preview Image` while tuning `context`. The outline is the exa
 - Hidden or unused optional inputs (`context_mask`) never block.
 - No new dependencies. Pure PyTorch (`torch.nn.functional.interpolate`), runs on the device of the inputs.
 - Works without JavaScript. Pure V3, API and headless safe.
-- The payload carries a `version` field, so a later Stitch can read an older Crop's payload.
+- The payload carries a `version` field; Stitch refuses a payload from a different version.
 
 ## Design levels
 

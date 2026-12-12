@@ -5,7 +5,7 @@
 Prepares a `[B, H, W]` mask in one step: invert, speck removal, solidify, small-hole fill, smooth grow/shrink, outward contour feathering, optional protected area (with halo), and a tinted overlay `preview`. Replaces `GrowMask` + `FeatherMask` + `InvertMask` + `MaskComposite` chains, and adds true **contour feathering** (ComfyUI's built-in `FeatherMask` only fades the four outer borders of the canvas).
 
 > [!NOTE]
-> Status: implemented (core, node, unit tests, example workflow). Live ComfyUI verification is pending. Contract approved 2026-12-07 after critique. Decisions are tracked as sub-issues of [GDH-6](https://linear.app/gdh-nodes/issue/GDH-6/stage-05-gdh-maskprep-reusable-mask-grow-feather-subtract-and-preview): GDH-18 to GDH-29. Input IDs, types, defaults and order below become permanent once `node-manifest.json` locks.
+> Status: implemented (core, node, unit tests, example workflow). Run verified in ComfyUI 0.48.2 through the API on 2026-12-12; the MaskEditor and canvas steps are still to be checked by hand. Contract approved 2026-12-07 after critique. Decisions are tracked as sub-issues of [GDH-6](https://linear.app/gdh-nodes/issue/GDH-6/stage-05-gdh-maskprep-reusable-mask-grow-feather-subtract-and-preview): GDH-18 to GDH-29. Input IDs, types, defaults and order below become permanent once `node-manifest.json` locks.
 
 ## Ownership boundary
 
@@ -61,11 +61,11 @@ mask ─→ (1) normalize & validate ─→ (2) invert ─→ (3) remove_specks 
 
 - **Smooth rounded corners (`grow_shrink`):** alternating 3×3 cross and 3×3 square greyscale dilation or erosion, so corners stay rounded and soft hair mattes stay soft.
 - **Edge-safe padding:** `grow_shrink` and `feather` use `replicate` border padding, so a subject touching the frame edge never gets a dark seam.
-- **Feather width:** `feather` is the transition width in pixels (`sigma = max(feather / 3.0, 0.5)` over a `2 * feather + 1` separable Gaussian). The blur is applied and then combined with the original mask depending on `feather_mode`.
+- **Feather width:** `feather` is the transition width in pixels (`sigma = max(feather / 3.0, 0.5)` over a `2 * feather + 1` separable Gaussian). `outward` and `inward` double the blurred edge so the fade meets the solid mask with no step (sharp corners keep a small one).
 - **`feather_mode`:**
-  - `outward` (default): the mask stays `1.0` wherever it was `1.0` and fades only **outside** the edge (`max(mask, blurred)`). Thin straps and narrow garments stay fully repainted.
+  - `outward` (default): the mask stays `1.0` wherever it was `1.0` and fades only **outside** the edge. Thin straps and narrow garments stay fully repainted.
   - `centered`: plain Gaussian blur across the edge (`blurred`). The inside of thin shapes gets weaker.
-  - `inward`: the mask stays at or below its original value and fades only **inside** (`min(mask, blurred)`).
+  - `inward`: the mask stays at or below its original value and fades only **inside**. Features thinner than about half the feather width fade out.
 - **Device:** all spatial work runs on the device of the input `mask`. Masks are computed once and cached across a series, so no GPU offload step is used. `scipy` is imported only when `fill_holes_max_area` or `remove_specks` is above `0`.
 
 ## Preview behavior (RGB, RGBA, unplugged)
@@ -82,7 +82,7 @@ The node does **not** set `is_output_node=True`, so batch runs never write tempo
 ## Batching, resizing, and errors
 
 - **Batches (`B >= 1`):** `B` is always preserved. `B = 1` inputs broadcast to a `B > 1` batch. Two inputs with different `B > 1` raise an error naming both.
-- **Same shape ratio, different size:** if `protect_mask` or `image` has a different `(H, W)` but the same aspect ratio (within 1%) as `mask`, it is bilinearly resized and a warning is logged naming the input and both sizes.
+- **Same shape ratio, different size:** if `protect_mask` or `image` has a different `(H, W)` but the same aspect ratio (within 7%) as `mask`, it is bilinearly resized and a warning is logged naming the input and both sizes.
 - **Different aspect ratio:** this almost certainly means the input came from a different photo, so the node raises an error naming both inputs and sizes. It does not resize.
 - **Empty-mask warning:** any frame that ends up completely black logs a warning (for example from over-shrinking or `protect_mask` covering the whole target).
 - **Close people:** growing a mask with two people standing close together can merge them into one region. The node does not split people. Stage 06 is expected to return one mask per batch entry covering all people in a frame.
