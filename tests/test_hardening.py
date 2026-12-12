@@ -1,0 +1,191 @@
+"""Stage 21 hardening: one test per wrong or silent result."""
+
+import logging
+import os
+import tempfile
+import unittest
+from unittest import mock
+
+import numpy as np
+import torch
+from PIL import Image
+
+from helpers import load_gdh_package
+
+load_gdh_package()
+
+
+class TestSolidifyZero(unittest.TestCase):
+    def test_zero_threshold_keeps_black_black(self):
+        from gdh_nodes.core.mask_prep import solidify_op
+
+        mask = torch.zeros(1, 4, 4)
+        mask[:, 0, 0] = 0.3
+        out = solidify_op(mask, 0.0)
+        self.assertEqual(float(out[0, 0, 0]), 1.0)
+        self.assertEqual(float(out.sum()), 1.0)
+
+
+class TestAspectTolerance(unittest.TestCase):
+    def test_loader_resize_of_1642x1000_photo_pairs_with_the_photo(self):
+        from gdh_nodes.core import inpaint_crop, mask_prep
+        from gdh_nodes.core.image_loader import sdxl_target_size
+
+        width, height = sdxl_target_size(1642, 1000)
+        self.assertEqual((width, height), (1344, 768))
+        photo = torch.zeros(1, 1000, 1642, 3)
+        out = mask_prep._match_size(photo, "image", (height, width), channels_last=True)
+        self.assertEqual(out.shape[1:3], (768, 1344))
+        mask = inpaint_crop._match_mask_to_image(torch.zeros(1, height, width), "mask", 1000, 1642)
+        self.assertEqual(mask.shape[1:], (1000, 1642))
+
+
+class TestErrorNamesItsNode(unittest.TestCase):
+    def test_inpaint_errors_name_the_inpaint_nodes(self):
+        from gdh_nodes.core.inpaint_crop import crop_for_inpaint
+        from gdh_nodes.core.inpaint_stitch import stitch_inpaint
+
+        with self.assertRaisesRegex(ValueError, "^GDH Inpaint Crop:"):
+            crop_for_inpaint(torch.zeros(4, 4), torch.zeros(1, 4, 4))
+        mask = torch.zeros(1, 64, 64)
+        mask[:, 16:48, 16:48] = 1.0
+        payload = crop_for_inpaint(torch.zeros(1, 64, 64, 3), mask)[2]
+        with self.assertRaisesRegex(ValueError, "^GDH Inpaint Stitch:"):
+            stitch_inpaint(torch.zeros(4, 4), payload)
+
+
+class TestCacheKeyShape(unittest.TestCase):
+    def test_same_bytes_different_shape_do_not_collide(self):
+        from gdh_nodes.core.segmentation import image_digest
+
+        self.assertNotEqual(
+            image_digest(torch.zeros(1, 64, 96, 3)), image_digest(torch.zeros(1, 96, 64, 3))
+        )
+
+
+class _FakeParser:
+    def __init__(self):
+        self.moves = []
+
+    def to(self, *args, **kwargs):
+        self.moves.append((args, kwargs))
+        return self
+
+
+class TestParserUnload(unittest.TestCase):
+    def test_keep_loaded_off_unloads_even_on_a_cached_result(self):
+        from gdh_nodes.core import segmentation as seg
+
+        seg.clear_caches()
+        self.addCleanup(seg.clear_caches)
+        model = _FakeParser()
+        seg._model_cache["m"] = (model, {})
+        image = torch.zeros(1, 8, 8, 3)
+        seg.cache_put((seg.image_digest(image), "m", 768), {}, [])
+        seg.segment(image, "m", 768, keep_loaded=False)
+        self.assertNotIn("m", seg._model_cache)
+        self.assertIn((("cpu",), {}), model.moves)
+
+
+class TestCropInRange(unittest.TestCase):
+    def test_lanczos_upscale_stays_in_0_1(self):
+        from gdh_nodes.core.inpaint_crop import crop_for_inpaint
+
+        image = torch.zeros(1, 64, 64, 3)
+        image[:, :, 32:] = 1.0
+        mask = torch.zeros(1, 64, 64)
+        mask[:, 16:48, 16:48] = 1.0
+        cropped = crop_for_inpaint(image, mask)[0]
+        self.assertGreaterEqual(float(cropped.min()), 0.0)
+        self.assertLessEqual(float(cropped.max()), 1.0)
+
+
+class TestStretchIsSaid(unittest.TestCase):
+    def test_stretched_crop_is_logged(self):
+        from gdh_nodes.core.inpaint_crop import crop_for_inpaint
+
+        image = torch.zeros(1, 512, 512, 3)
+        mask = torch.zeros(1, 512, 512)
+        mask[:, 32:480, 32:480] = 1.0
+        with self.assertLogs(level=logging.WARNING) as logs:
+            crop_for_inpaint(image, mask, target_size="1536x640")
+        self.assertIn("stretched", "\n".join(logs.output))
+
+
+class TestZeroSteps(unittest.TestCase):
+    def test_no_steps_to_run_is_an_error(self):
+        from gdh_nodes.core.sdxl_ksampler import validate_sampling_params
+
+        for start, end, steps in ((20, 10000, 20), (30, 10000, 20), (5, 5, 20)):
+            with self.assertRaisesRegex(ValueError, "no steps would run"):
+                validate_sampling_params(steps=steps, cfg=5.0, start_at_step=start, end_at_step=end)
+        validate_sampling_params(steps=20, cfg=5.0, start_at_step=19, end_at_step=10000)
+
+
+class TestNoNoiseNeedsLatent(unittest.TestCase):
+    def test_add_noise_off_without_latent_is_an_error(self):
+        from gdh_nodes.nodes.sampler_nodes import GDHSDXLKSampler
+
+        with self.assertRaisesRegex(ValueError, "needs a latent_image"):
+            GDHSDXLKSampler.execute(
+                model=None, positive=None, negative=None,
+                latent_resolution={"latent_resolution": "1024x1024 (1:1 Square)"}, batch_size=1,
+                seed=0, steps=20, cfg=5.0, sampler_name="euler", scheduler="normal",
+                add_noise=False, start_at_step=0, end_at_step=20,
+                return_with_leftover_noise=False,
+            )
+
+
+class TestFloatResize(unittest.TestCase):
+    def test_lanczos_resize_does_not_quantise(self):
+        from gdh_nodes.nodes.finish_nodes import _resize
+
+        out = _resize(torch.full((1, 8, 8, 3), 0.5004), 16, 16, "lanczos")
+        self.assertLess(float((out - 0.5004).abs().max()), 1e-4)
+
+
+class TestDark16Bit(unittest.TestCase):
+    def test_dark_16_bit_png_stays_dark(self):
+        from gdh_nodes.core.image_loader import read_upright
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "dark.png")
+            Image.fromarray(np.full((4, 4), 200, dtype=np.uint16)).save(path)
+            rgb, _ = read_upright(path)
+        self.assertLessEqual(max(rgb.getextrema()[0]), 1)
+
+
+class TestRegionNothingToDo(unittest.TestCase):
+    def test_nothing_to_redraw_is_logged(self):
+        from gdh_nodes.nodes.detail_nodes import GDHRegionDetail
+
+        with self.assertLogs(level=logging.WARNING) as logs:
+            GDHRegionDetail.execute(
+                image=torch.zeros(1, 16, 16, 3), seed=0, steps=1, cfg=1.0, sampler_name="euler",
+                scheduler="normal", grow=0, feather=0, face_on=True,
+            )
+        self.assertIn("nothing to redraw", "\n".join(logs.output))
+
+
+class TestSeedStartsFixed(unittest.TestCase):
+    def test_finish_and_detail_seed_control_starts_on_fixed(self):
+        from comfy_api.latest import io as comfy_io
+
+        from gdh_nodes.nodes.detail_nodes import GDHRegionDetail
+        from gdh_nodes.nodes.finish_nodes import GDHTiledFinish
+
+        for node in (GDHTiledFinish, GDHRegionDetail):
+            seed = next(i for i in node.GET_SCHEMA().inputs if i.id == "seed")
+            self.assertEqual(seed.control_after_generate, comfy_io.ControlAfterGenerate.fixed)
+
+
+class TestInvertDeprecated(unittest.TestCase):
+    def test_example_invert_and_segmenter_v1_are_deprecated(self):
+        from gdh_nodes.nodes.example_nodes import GDHExampleInvert
+        from gdh_nodes.nodes.segmentation_nodes import GDHSubjectSegmenter
+
+        self.assertTrue(GDHExampleInvert.GET_SCHEMA().is_deprecated)
+        self.assertTrue(GDHSubjectSegmenter.GET_SCHEMA().is_deprecated)
+
+if __name__ == "__main__":
+    unittest.main()

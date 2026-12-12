@@ -120,7 +120,7 @@ class GDHRegionDetail(io.ComfyNode):
                 "negative", optional=True, lazy=True, tooltip="What every part should avoid."
             ),
             io.Int.Input(
-                "seed", default=0, min=0, max=_MAX_SEED, control_after_generate=True,
+                "seed", default=0, min=0, max=_MAX_SEED, control_after_generate=io.ControlAfterGenerate.fixed,
                 tooltip="Noise seed. Each part and image gets its own fixed offset from it.",
             ),
             io.Int.Input(
@@ -224,6 +224,8 @@ class GDHRegionDetail(io.ComfyNode):
             {part: parts.get(f"{part}_mask") for part in PARTS},
             image.shape[1:3],
         )
+        if not jobs:
+            logging.warning("[GDH Region Detail] nothing to redraw: %s", "; ".join(notes))
         prompts = {job.part: _text(parts.get(f"{job.part}_prompt")) for job in jobs}
         if jobs:
             wired = {"model": model, "vae": vae, "negative": negative}

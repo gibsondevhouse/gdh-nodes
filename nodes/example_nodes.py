@@ -16,6 +16,7 @@ class GDHExampleInvert(io.ComfyNode):
             display_name="GDH Example Invert",
             category="GDH/Examples",
             is_dev_only=True,
+            is_deprecated=True,
             description=(
                 "Starter example node that blends an image with its inverted colors "
                 "(preserving alpha on RGBA images)."

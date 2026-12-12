@@ -85,7 +85,7 @@ Take only eyes and mouth from the face parser. Its `face` mask also covers shoul
 | 10 | `threshold` *(advanced)* | float `0.05..0.95` | `0.5` | Certainty needed for clothes/face/hair/skin/eyes. Narrow soft edge of +/-0.1 around it. |
 | 11 | `analysis_long_edge` *(advanced)* | int `256..2048`, step 32 | `768` | Size the photo is analyzed at; masks are scaled back. |
 | 12 | `preview_opacity` *(advanced)* | float `0..1` | `0.45` | Tint strength of `preview`. |
-| 13 | `keep_loaded` *(advanced)* | boolean | off | Keep the model in memory between runs. |
+| 13 | `keep_loaded` *(advanced)* | boolean | off | Keep one model in memory between runs. Off unloads it, even when the result comes from the cache. |
 | 14 | `include_mouth` | boolean | off | Teeth area and lips. Needs a face-parsing model; use `analysis_long_edge` 1536 for a small face. |
 
 ## Outputs (order is permanent)

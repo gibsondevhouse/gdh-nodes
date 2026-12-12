@@ -36,7 +36,7 @@ SOLIDIFY_DEFAULT = 1.0
 OPACITY_DEFAULT = 0.45
 
 # Aspect ratios within this fraction count as the same shape and are resized.
-ASPECT_TOLERANCE = 0.01
+ASPECT_TOLERANCE = 0.07
 SPECK_THRESHOLD = 0.05
 HOLE_THRESHOLD = 0.5
 RED_TINT = (1.0, 0.15, 0.25)
@@ -72,46 +72,50 @@ def _check_float(name: str, value, low: float, high: float) -> float:
     return value
 
 
-def _to_float01(tensor: torch.Tensor, name: str) -> torch.Tensor:
+def _to_float01(tensor: torch.Tensor, name: str, prefix: str = _LOG_PREFIX) -> torch.Tensor:
     """Convert to float32 in [0, 1] as a fresh tensor; reject NaN and Inf."""
     if tensor.numel() == 0 or 0 in tensor.shape:
-        raise ValueError(f"{_LOG_PREFIX} '{name}' is empty (shape {tuple(tensor.shape)}).")
+        raise ValueError(f"{prefix} '{name}' is empty (shape {tuple(tensor.shape)}).")
     if tensor.dtype == torch.uint8:
         out = tensor.to(torch.float32) / 255.0
     else:
         out = tensor.to(torch.float32)
     if not bool(torch.isfinite(out).all()):
         raise ValueError(
-            f"{_LOG_PREFIX} '{name}' contains NaN or Inf values. "
+            f"{prefix} '{name}' contains NaN or Inf values. "
             "Check the node that produces it."
         )
     return out.clamp(0.0, 1.0)
 
 
-def normalize_mask(mask: torch.Tensor, name: str = "mask") -> torch.Tensor:
+def normalize_mask(
+    mask: torch.Tensor, name: str = "mask", prefix: str = _LOG_PREFIX
+) -> torch.Tensor:
     """Return a fresh float32 ``[B, H, W]`` tensor in [0, 1]; ``[H, W]`` becomes ``[1, H, W]``."""
     if not isinstance(mask, torch.Tensor):
-        raise ValueError(f"{_LOG_PREFIX} '{name}' must be a MASK tensor, got {type(mask).__name__}.")
+        raise ValueError(f"{prefix} '{name}' must be a MASK tensor, got {type(mask).__name__}.")
     if mask.ndim == 2:
         mask = mask.unsqueeze(0)
     if mask.ndim != 3:
         raise ValueError(
-            f"{_LOG_PREFIX} '{name}' must have shape [B, H, W] (or [H, W]), "
+            f"{prefix} '{name}' must have shape [B, H, W] (or [H, W]), "
             f"got {tuple(mask.shape)}."
         )
-    return _to_float01(mask, name)
+    return _to_float01(mask, name, prefix)
 
 
-def normalize_image(image: torch.Tensor, name: str = "image") -> torch.Tensor:
+def normalize_image(
+    image: torch.Tensor, name: str = "image", prefix: str = _LOG_PREFIX
+) -> torch.Tensor:
     """Return a fresh float32 ``[B, H, W, C]`` tensor in [0, 1] with ``C`` of 3 or 4."""
     if not isinstance(image, torch.Tensor):
-        raise ValueError(f"{_LOG_PREFIX} '{name}' must be an IMAGE tensor, got {type(image).__name__}.")
+        raise ValueError(f"{prefix} '{name}' must be an IMAGE tensor, got {type(image).__name__}.")
     if image.ndim != 4 or image.shape[-1] not in (3, 4):
         raise ValueError(
-            f"{_LOG_PREFIX} '{name}' must have shape [B, H, W, C] with C of 3 or 4, "
+            f"{prefix} '{name}' must have shape [B, H, W, C] with C of 3 or 4, "
             f"got {tuple(image.shape)}."
         )
-    return _to_float01(image, name)
+    return _to_float01(image, name, prefix)
 
 
 # ---------------------------------------------------------------------------
@@ -119,7 +123,7 @@ def normalize_image(image: torch.Tensor, name: str = "image") -> torch.Tensor:
 # ---------------------------------------------------------------------------
 
 
-def _resolve_batch(named: dict) -> int:
+def _resolve_batch(named: dict, prefix: str = _LOG_PREFIX) -> int:
     """Target batch size: the largest B; every input is that size or 1."""
     target: Optional[int] = None
     owner = ""
@@ -131,7 +135,7 @@ def _resolve_batch(named: dict) -> int:
             target, owner = count, name
         elif count != target:
             raise ValueError(
-                f"{_LOG_PREFIX} batch size mismatch: '{owner}' has {target} frames but "
+                f"{prefix} batch size mismatch: '{owner}' has {target} frames but "
                 f"'{name}' has {count}. Use matching batch sizes, or a single frame to "
                 "apply to every frame."
             )
@@ -206,7 +210,8 @@ def solidify_op(mask: torch.Tensor, threshold: float) -> torch.Tensor:
     """Set every value at or above ``threshold`` to 1.0; ``1.0`` is a no-op."""
     if threshold >= 1.0:
         return mask
-    return torch.where(mask >= threshold, torch.ones_like(mask), mask)
+    solid = (mask >= threshold) & (mask > 0)
+    return torch.where(solid, torch.ones_like(mask), mask)
 
 
 def fill_holes_op(mask: torch.Tensor, max_area: int) -> torch.Tensor:

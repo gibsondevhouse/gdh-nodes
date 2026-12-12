@@ -10,7 +10,7 @@ import torch
 import torch.nn.functional as F
 
 from .image_loader import sdxl_target_size
-from .mask_prep import _broadcast, _resolve_batch, normalize_image, normalize_mask
+from .mask_prep import ASPECT_TOLERANCE, _broadcast, _resolve_batch, normalize_image, normalize_mask
 
 LOG_PREFIX = "GDH Inpaint Crop:"
 STITCH_VERSION = 1
@@ -60,7 +60,9 @@ DEFAULT_MULTIPLE_OF = "64"
 ON_EMPTY_MASK_OPTIONS = ("error", "full canvas")
 DEFAULT_ON_EMPTY_MASK = "error"
 
-_ASPECT_TOLERANCE = 0.05
+_ASPECT_TOLERANCE = ASPECT_TOLERANCE
+# Say so when the crop has to be stretched by more than this to fit the target.
+_STRETCH_WARNING = 0.10
 
 
 def _parse_target_size(target_size: str) -> tuple[int, int] | None:
@@ -180,7 +182,7 @@ def _match_mask_to_image(
     target_h: int,
     target_w: int,
 ) -> torch.Tensor:
-    """Ensure ``mask`` ``[B, H, W]`` matches ``(target_h, target_w)`` within 5% aspect tolerance."""
+    """Ensure ``mask`` ``[B, H, W]`` matches ``(target_h, target_w)`` within the shared aspect tolerance."""
     _, mh, mw = mask.shape
     if mh == target_h and mw == target_w:
         return mask
@@ -189,7 +191,7 @@ def _match_mask_to_image(
     if abs(mask_ar - img_ar) / img_ar > _ASPECT_TOLERANCE:
         raise ValueError(
             f"{LOG_PREFIX} {name} size {mw}x{mh} does not match image size {target_w}x{target_h} "
-            f"(aspect ratio differs by more than 5%). Resize {name} or check your wiring."
+            f"(aspect ratio differs by more than 7%). Resize {name} or check your wiring."
         )
     logging.warning(
         "%s %s size %dx%d differs from image size %dx%d; resizing %s to match.",
@@ -456,15 +458,15 @@ def crop_for_inpaint(
     mult = _parse_multiple_of(multiple_of)
     _parse_target_size(target_size)
 
-    img = normalize_image(image, "image")
-    msk = normalize_mask(mask, "mask")
+    img = normalize_image(image, "image", LOG_PREFIX)
+    msk = normalize_mask(mask, "mask", LOG_PREFIX)
     named: dict[str, torch.Tensor] = {"image": img, "mask": msk}
     ctx_msk = None
     if context_mask is not None:
-        ctx_msk = normalize_mask(context_mask, "context_mask")
+        ctx_msk = normalize_mask(context_mask, "context_mask", LOG_PREFIX)
         named["context_mask"] = ctx_msk
 
-    batch = _resolve_batch(named)
+    batch = _resolve_batch(named, LOG_PREFIX)
     img = _broadcast(img, batch)
     msk = _broadcast(msk, batch)
     if ctx_msk is not None:
@@ -568,9 +570,16 @@ def crop_for_inpaint(
         padded_img = _pad_nchw(sub_img, edge_pad, edge_fill, is_mask=False)
         padded_msk = _pad_nchw(sub_msk, edge_pad, edge_fill, is_mask=True)
 
-        scaled_img = resize_nchw(padded_img, out_h, out_w, method=resize_method)
+        scaled_img = resize_nchw(padded_img, out_h, out_w, method=resize_method).clamp(0.0, 1.0)
         scaled_msk = resize_nchw(padded_msk, out_h, out_w, method="bilinear").clamp(0.0, 1.0)
 
+        stretch = (padded_img.shape[3] / padded_img.shape[2]) / (out_w / out_h)
+        if abs(stretch - 1.0) > _STRETCH_WARNING:
+            logging.warning(
+                "%s frame %d: the crop is stretched %d%% to reach %dx%d. The stitch undoes it, "
+                "but detail may suffer; use 'SDXL (auto)' or a size closer to the box shape.",
+                LOG_PREFIX, b, round((max(stretch, 1.0 / stretch) - 1.0) * 100), out_w, out_h,
+            )
         cropped_imgs.append(scaled_img.permute(0, 2, 3, 1).squeeze(0))
         cropped_msks.append(scaled_msk.squeeze(0).squeeze(0))
         previews.append(_draw_preview_frame(img[b], msk[b], (x0, y0, x1, y1), is_full))
