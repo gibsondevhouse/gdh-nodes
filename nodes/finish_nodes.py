@@ -8,6 +8,7 @@ from typing import Any
 import comfy.samplers
 from comfy_api.latest import io
 
+from ..core.inpaint_crop import resize_nchw
 from ..core.tiled_finish import (
     OVERLAP_MAX,
     SCALE_MAX,
@@ -32,12 +33,15 @@ def _default_option(options: list[str], preferred: str) -> str:
 
 
 def _resize(image, height: int, width: int, method: str):
-    """Resize ``[B, H, W, C]`` with ComfyUI's resampler."""
+    """Resize ``[B, H, W, C]``; lanczos stays in float (ComfyUI's goes through 8-bit)."""
     if image.shape[1] == height and image.shape[2] == width:
         return image
-    import comfy.utils
+    if method == "lanczos":
+        planes = resize_nchw(image.movedim(-1, 1), height, width, method)
+    else:
+        import comfy.utils
 
-    planes = comfy.utils.common_upscale(image.movedim(-1, 1), width, height, method, "disabled")
+        planes = comfy.utils.common_upscale(image.movedim(-1, 1), width, height, method, "disabled")
     return planes.movedim(1, -1).clamp(0.0, 1.0)
 
 

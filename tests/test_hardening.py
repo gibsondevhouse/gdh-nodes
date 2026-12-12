@@ -135,5 +135,13 @@ class TestNoNoiseNeedsLatent(unittest.TestCase):
                 return_with_leftover_noise=False,
             )
 
+
+class TestFloatResize(unittest.TestCase):
+    def test_lanczos_resize_does_not_quantise(self):
+        from gdh_nodes.nodes.finish_nodes import _resize
+
+        out = _resize(torch.full((1, 8, 8, 3), 0.5004), 16, 16, "lanczos")
+        self.assertLess(float((out - 0.5004).abs().max()), 1e-4)
+
 if __name__ == "__main__":
     unittest.main()
