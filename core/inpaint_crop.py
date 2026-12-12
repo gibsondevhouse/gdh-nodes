@@ -142,6 +142,19 @@ def _lanczos_1d_weights(
     return indices, weights
 
 
+def _weighted_taps(
+    tensor: torch.Tensor, dim: int, indices: torch.Tensor, weights: torch.Tensor
+) -> torch.Tensor:
+    """Resample ``dim`` one tap at a time, so only one extra image-sized tensor is live."""
+    shape = [1] * tensor.ndim
+    shape[dim] = -1
+    out = None
+    for tap in range(indices.shape[1]):
+        piece = tensor.index_select(dim, indices[:, tap]).mul_(weights[:, tap].view(shape))
+        out = piece if out is None else out.add_(piece)
+    return out
+
+
 def resize_nchw(
     tensor: torch.Tensor,
     out_h: int,
@@ -161,12 +174,9 @@ def resize_nchw(
 
     if method == "lanczos":
         idx_h, w_h = _lanczos_1d_weights(in_h, out_h, tensor.device, tensor.dtype)
-        # Gather along H: [B, C, out_h, K_h, in_w] -> weighted sum -> [B, C, out_h, in_w]
-        gathered_h = tensor[:, :, idx_h, :]
-        tmp = (gathered_h * w_h.view(1, 1, out_h, -1, 1)).sum(dim=3)
+        tmp = _weighted_taps(tensor, 2, idx_h, w_h)
         idx_w, w_w = _lanczos_1d_weights(in_w, out_w, tensor.device, tensor.dtype)
-        gathered_w = tmp[:, :, :, idx_w]
-        return (gathered_w * w_w.view(1, 1, 1, out_w, -1)).sum(dim=4)
+        return _weighted_taps(tmp, 3, idx_w, w_w)
 
     if method in ("bicubic", "bilinear"):
         return F.interpolate(tensor, size=(out_h, out_w), mode=method, align_corners=False)
