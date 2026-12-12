@@ -24,6 +24,9 @@ Personal-first, shareable ComfyUI V3 (`comfy_api.latest`) custom node pack focus
 | `GDH_MaskPrep` | `GDH/Masking` | Mask cleanup, grow/shrink, outward feather, protected area and tinted preview in one deterministic step | [docs/mask-prep.md](docs/mask-prep.md) |
 | `GDH_SubjectSegmenter` | `GDH/Masking` | Checkbox auto-masking: person, background, clothes, face, hair, skin, eyes plus a color-coded preview, from swappable SegFormer parsing models | [docs/subject-segmenter.md](docs/subject-segmenter.md) |
 | `GDH_ImageLoader` | `GDH/Loaders` | Photo loader: EXIF rotate, size-matched mask from alpha or MaskEditor, width/height/filename, optional SDXL resize with the original kept | [docs/image-loader.md](docs/image-loader.md) |
+| `GDH_SubjectSegmenterV2` | `GDH/Masking` | Checkbox auto-masking (person, background, clothes, face, hair, skin, eyes, selected, preview) via SegFormer models | [docs/subject-segmenter.md](docs/subject-segmenter.md) |
+| `GDH_InpaintCrop` | `GDH/Inpaint` | Crop & scale to an SDXL bucket (or Full Canvas) with typed `GDH_STITCH` payload and crop preview | [docs/inpaint-crop-stitch.md](docs/inpaint-crop-stitch.md) |
+| `GDH_InpaintStitch` | `GDH/Inpaint` | Paste a sampled crop back into the untouched full-resolution original photo | [docs/inpaint-crop-stitch.md](docs/inpaint-crop-stitch.md) |
 | `GDH_ExampleInvert` | `GDH/Examples` | Starter dev-only example node blending an image with its RGB-inverted copy (alpha preserved) | — |
 
 ## Roadmap
