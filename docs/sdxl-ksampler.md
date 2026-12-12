@@ -27,7 +27,7 @@ external `LATENT` override) with `KSamplerAdvanced`-style multi-pass handover co
 | `end_at_step` | int, `0`..`10000` | `10000` | Step to stop before (not included). Values above `steps` run to the end. |
 | `return_with_leftover_noise` | boolean (`enable`/`disable`) | `disable` (`false`) | Keep remaining noise in the output latent for downstream handover. |
 
-**Steps that actually run:** `min(end_at_step, steps) - start_at_step`. If that is zero or less, nothing is sampled and the input latent comes back unchanged, with no warning. To repaint a fraction `d` of an existing latent, leave `add_noise` on and set `start_at_step` to `steps * (1 - d)`.
+**Steps that actually run:** `min(end_at_step, steps) - start_at_step`. If that is zero or less, the node stops with an error that names the three values. To repaint a fraction `d` of an existing latent, leave `add_noise` on and set `start_at_step` to `steps * (1 - d)`.
 
 ## Outputs
 

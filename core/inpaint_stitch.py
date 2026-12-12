@@ -46,7 +46,7 @@ def stitch_inpaint(
     full_mask: torch.Tensor = payload["full_mask"]
     frames: list[dict[str, Any]] = payload["frames"]
 
-    in_img = normalize_image(image, "image")
+    in_img = normalize_image(image, "image", LOG_PREFIX)
     expected_b = len(frames)
     if in_img.shape[0] == 1 and expected_b > 1:
         in_img = _broadcast(in_img, expected_b)

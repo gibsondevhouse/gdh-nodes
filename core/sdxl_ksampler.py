@@ -215,3 +215,11 @@ def validate_sampling_params(
         raise ValueError(f"cfg must be a finite number, got {cfg_val}.")
     if cfg_val < CFG_MIN or cfg_val > CFG_MAX:
         raise ValueError(f"cfg must be between {CFG_MIN} and {CFG_MAX}, got {cfg_val}.")
+
+    stop = min(end_at_step, steps)
+    if start_at_step >= stop:
+        raise ValueError(
+            f"GDH SDXL KSampler: no steps would run. start_at_step is {start_at_step} but sampling "
+            f"stops at step {stop} (steps={steps}, end_at_step={end_at_step}). "
+            "Raise steps or lower start_at_step."
+        )

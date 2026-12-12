@@ -282,6 +282,11 @@ class GDHSDXLKSampler(io.ComfyNode):
             start_at_step=start_at_step,
             end_at_step=end_at_step,
         )
+        if latent_image is None and not add_noise:
+            raise ValueError(
+                "GDH SDXL KSampler: add_noise is disabled, so it needs a latent_image from an "
+                "earlier pass. Connect one, or enable add_noise."
+            )
         if latent_image is None:
             device, dtype = _intermediate_device_and_dtype()
         else:

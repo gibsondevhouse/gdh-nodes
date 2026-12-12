@@ -9,7 +9,7 @@ import torch
 
 from .inpaint_crop import crop_for_inpaint
 from .inpaint_stitch import stitch_inpaint
-from .mask_prep import FEATHER_OUTWARD, feather_op, grow_shrink_op, normalize_mask
+from .mask_prep import ASPECT_TOLERANCE, FEATHER_OUTWARD, feather_op, grow_shrink_op, normalize_mask
 
 PARTS = ("clothes", "hair", "face", "eyes", "mouth")
 """Input order on the node. New parts are appended so saved widget values keep their place."""
@@ -70,7 +70,7 @@ def plan_jobs(
         if mask is None:
             notes.append(f"{part}: skipped, no mask connected")
             continue
-        mask = normalize_mask(mask, f"{part}_mask")
+        mask = normalize_mask(mask, f"{part}_mask", "GDH Region Detail:")
         if mask.shape[0] not in (1, batch):
             raise ValueError(
                 f"{part}_mask: has {mask.shape[0]} frames but image has {batch}. "
@@ -78,7 +78,7 @@ def plan_jobs(
             )
         if size is not None and float(mask.max()) > _PRESENT:
             image_aspect = size[1] / size[0]
-            if abs(mask.shape[2] / mask.shape[1] - image_aspect) / image_aspect > 0.05:
+            if abs(mask.shape[2] / mask.shape[1] - image_aspect) / image_aspect > ASPECT_TOLERANCE:
                 raise ValueError(
                     f"{part}_mask: its shape {mask.shape[2]}x{mask.shape[1]} does not match the "
                     f"image {size[1]}x{size[0]}. Wire the mask made from this image."

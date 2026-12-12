@@ -82,7 +82,7 @@ The node does **not** set `is_output_node=True`, so batch runs never write tempo
 ## Batching, resizing, and errors
 
 - **Batches (`B >= 1`):** `B` is always preserved. `B = 1` inputs broadcast to a `B > 1` batch. Two inputs with different `B > 1` raise an error naming both.
-- **Same shape ratio, different size:** if `protect_mask` or `image` has a different `(H, W)` but the same aspect ratio (within 1%) as `mask`, it is bilinearly resized and a warning is logged naming the input and both sizes.
+- **Same shape ratio, different size:** if `protect_mask` or `image` has a different `(H, W)` but the same aspect ratio (within 7%) as `mask`, it is bilinearly resized and a warning is logged naming the input and both sizes.
 - **Different aspect ratio:** this almost certainly means the input came from a different photo, so the node raises an error naming both inputs and sizes. It does not resize.
 - **Empty-mask warning:** any frame that ends up completely black logs a warning (for example from over-shrinking or `protect_mask` covering the whole target).
 - **Close people:** growing a mask with two people standing close together can merge them into one region. The node does not split people. Stage 06 is expected to return one mask per batch entry covering all people in a frame.
