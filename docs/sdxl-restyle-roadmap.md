@@ -53,10 +53,15 @@ flowchart TD
 | 05 | `GDH_MaskPrep` | Shipped ([PR #6](https://github.com/gibsondevhouse/gdh-nodes/pull/6)) |
 | 05b | `GDH_ImageLoader` | Shipped ([PR #7](https://github.com/gibsondevhouse/gdh-nodes/pull/7)) |
 | 06 | `GDH_SubjectSegmenter` | Shipped ([PR #8](https://github.com/gibsondevhouse/gdh-nodes/pull/8)); better models tracked in GDH-59 |
-| 07 | `GDH_InpaintCrop` + `GDH_InpaintStitch` | Design awaiting approval ([inpaint-crop-stitch.md](inpaint-crop-stitch.md)) |
+| 07 | `GDH_InpaintCrop` + `GDH_InpaintStitch` | In review ([PR #10](https://github.com/gibsondevhouse/gdh-nodes/pull/10)); live ComfyUI check pending ([inpaint-crop-stitch.md](inpaint-crop-stitch.md)) |
 | 08–15 | See below | Planned |
+| 17 | `GDH_TiledFinish` | In review ([PR #11](https://github.com/gibsondevhouse/gdh-nodes/pull/11)) |
+| 18 | `GDH_UpscaleLoader` | In review ([PR #12](https://github.com/gibsondevhouse/gdh-nodes/pull/12)) |
+| 19 | `GDH_RegionDetail` | In review ([PR #13](https://github.com/gibsondevhouse/gdh-nodes/pull/13)) |
+| 20 | Mouth and teeth mask and detail part | In review ([PR #14](https://github.com/gibsondevhouse/gdh-nodes/pull/14)) |
+| 21 | Hardening of all shipped nodes | Planning |
 
-Stages 01–03 predate this roadmap; Stage 04 is the first Level 1 stage. Last updated 2026-12-07.
+Stages 01–03 predate this roadmap; Stage 04 is the first Level 1 stage. Last updated 2026-12-12.
 
 ---
 
@@ -82,7 +87,7 @@ Stages 01–03 predate this roadmap; Stage 04 is the first Level 1 stage. Last u
      - `face_hair_mask` (combined face + hair protection mask)
      - `preview` (color-coded overlay `IMAGE` for instant visual verification)
    - **Forward compatibility:** Exposes a V3 `DynamicCombo` for the segmentation backend so Level 2/future matting upgrades never break saved Level 1 workflows.
-4. **Stage 07 — `GDH_InpaintCrop` + `GDH_InpaintStitch`** (`GDH/Inpaint`) — **Implemented on `stage/07-inpaint-crop-stitch` (live ComfyUI check pending)** · docs: [inpaint-crop-stitch.md](inpaint-crop-stitch.md) · workflow: [inpaint-crop-stitch-basic.json](../workflows/inpaint-crop-stitch-basic.json) ([GDH-8](https://linear.app/gdh-nodes/issue/GDH-8/stage-07-gdh-inpaintcrop-and-gdh-inpaintstitch-full-canvas-and-crop))
+4. **Stage 07 — `GDH_InpaintCrop` + `GDH_InpaintStitch`** (`GDH/Inpaint`) — **Implemented, in review (PR #10); live ComfyUI check pending** · docs: [inpaint-crop-stitch.md](inpaint-crop-stitch.md) · workflow: [inpaint-crop-stitch-basic.json](../workflows/inpaint-crop-stitch-basic.json) ([GDH-8](https://linear.app/gdh-nodes/issue/GDH-8/stage-07-gdh-inpaintcrop-and-gdh-inpaintstitch-full-canvas-and-crop))
    - **Replaces:** `InpaintCropAndStitch` / manual `ImageCrop` + `ImageCompositeMasked` chains.
    - **Role:** Composable crop-to-mask and stitch-back pair. Owns context padding and stitching only; mask shape (grow, feather) stays in `GDH_MaskPrep`, so Stage 07 gets no grow or blend knobs:
      - **`Full Canvas` mode** for Step 1 (Background Swap) where the entire scene must regenerate around all people.
