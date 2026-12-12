@@ -29,6 +29,8 @@ NO_MODEL_LABEL = "(no model installed - see docs/subject-segmenter.md)"
 # probability sums passed through a narrow soft threshold ("hard-ish").
 ROLES = ("person", "background", "clothes", "face", "hair", "skin", "eyes")
 PART_ROLES = ("clothes", "face", "hair", "skin", "eyes")
+# Appended after ``preview`` on the node, so it stays out of ROLES (saved workflows).
+MOUTH_ROLE = "mouth"
 
 THRESHOLD_DEFAULT = 0.5
 LONG_EDGE_DEFAULT = 768
@@ -49,6 +51,7 @@ _FACE = {
     "left_ear", "right_ear",
 }
 _EYES = {"l_eye", "r_eye", "left_eye", "right_eye", "eye", "eyes"}
+_MOUTH = {"mouth", "lips", "u_lip", "l_lip", "upper_lip", "lower_lip"}
 _HAIR = {"hair"}
 _BODY_SKIN = {
     "neck", "arms", "arm", "left_arm", "right_arm", "hands", "hand", "left_hand",
@@ -68,6 +71,7 @@ PREVIEW_COLORS = {
     "face": (0.20, 0.90, 0.40),
     "hair": (0.70, 0.30, 1.00),
     "eyes": (0.10, 0.95, 0.95),
+    "mouth": (1.00, 1.00, 0.20),
 }
 
 _ROLE_CACHE_MAX = 2
@@ -92,12 +96,14 @@ def classify_labels(id2label: Mapping[int, str]) -> dict[str, list[int]]:
     """
     names = {int(i): normalize_label(n) for i, n in id2label.items()}
     has_body = any(n in _BODY_MARKERS for n in names.values())
-    roles: dict[str, list[int]] = {role: [] for role in ROLES}
+    roles: dict[str, list[int]] = {role: [] for role in (*ROLES, MOUTH_ROLE)}
     for idx, name in names.items():
         if name in _BACKGROUND:
             roles["background"].append(idx)
         if name in _CLOTHES:
             roles["clothes"].append(idx)
+        if name in _MOUTH:
+            roles[MOUTH_ROLE].append(idx)
         if name in _HAIR:
             roles["hair"].append(idx)
         if name in _EYES:
@@ -152,7 +158,7 @@ def predict_role_probs(
     mean = torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1)
     std = torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)
 
-    out: dict[str, list[torch.Tensor]] = {r: [] for r in ("person", *PART_ROLES)}
+    out: dict[str, list[torch.Tensor]] = {r: [] for r in ("person", *PART_ROLES, MOUTH_ROLE)}
     for b in range(batch):
         rgb = image[b : b + 1, :, :, :3].detach().float().permute(0, 3, 1, 2)
         if image.shape[-1] == 4:  # composite RGBA over mid grey so transparent areas are neutral
@@ -167,7 +173,7 @@ def predict_role_probs(
             logits = forward(x)
         probs = torch.softmax(logits.float(), dim=1)  # [1, C, h', w']
         maps = {"person": 1.0 - probs[:, bg_ids].sum(dim=1, keepdim=True)}
-        for role in PART_ROLES:
+        for role in (*PART_ROLES, MOUTH_ROLE):
             ids = roles[role]
             maps[role] = (
                 probs[:, ids].sum(dim=1, keepdim=True) if ids else torch.zeros_like(maps["person"])
@@ -181,7 +187,7 @@ def predict_role_probs(
 def missing_roles(id2label: Mapping[int, str]) -> list[str]:
     """Part roles this model has no class for (their outputs will be empty)."""
     roles = classify_labels(id2label)
-    return [r for r in PART_ROLES if not roles[r]]
+    return [r for r in (*PART_ROLES, MOUTH_ROLE) if not roles[r]]
 
 
 def build_masks(
@@ -204,6 +210,8 @@ def build_masks(
         raw[role] = soft_threshold(role_probs[role].float().clamp(0.0, 1.0), threshold)
 
     zeros = torch.zeros_like(person)
+    mouth = role_probs.get(MOUTH_ROLE, zeros).float().clamp(0.0, 1.0)
+    raw[MOUTH_ROLE] = soft_threshold(mouth, threshold) if MOUTH_ROLE in role_probs else mouth
     outputs = {role: (raw[role].clone() if include.get(role, False) else zeros.clone())
                for role in ROLES}
     outputs["face_hair"] = torch.maximum(outputs["face"], outputs["hair"])
@@ -211,7 +219,8 @@ def build_masks(
     for role in ROLES:
         if include.get(role, False):
             selected = torch.maximum(selected, raw[role])
-    outputs["selected"] = selected
+    outputs[MOUTH_ROLE] = raw[MOUTH_ROLE].clone() if include.get(MOUTH_ROLE) else zeros.clone()
+    outputs["selected"] = torch.maximum(selected, outputs[MOUTH_ROLE])
     return outputs, raw
 
 
@@ -240,6 +249,10 @@ def render_preview(
             continue
         color = torch.tensor(PREVIEW_COLORS[role], dtype=out.dtype, device=out.device)
         weight = (raw[role] * opacity).unsqueeze(-1)
+        out = out * (1.0 - weight) + color * weight
+    if include.get(MOUTH_ROLE) and MOUTH_ROLE in raw:
+        color = torch.tensor(PREVIEW_COLORS[MOUTH_ROLE], dtype=out.dtype, device=out.device)
+        weight = (raw[MOUTH_ROLE] * opacity).unsqueeze(-1)
         out = out * (1.0 - weight) + color * weight
     return out.clamp(0.0, 1.0)
 

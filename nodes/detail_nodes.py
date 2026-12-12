@@ -154,12 +154,14 @@ class GDHRegionDetail(io.ComfyNode):
             description=(
                 "Adds fine detail to chosen parts of the subject before upscaling. Each part is "
                 "cropped, redrawn at SDXL size with its own prompt and strength, and pasted back. "
-                "Order: clothes, hair, face, eyes."
+                "Order: clothes, hair, face, mouth, eyes."
             ),
             search_aliases=[
                 "face detailer",
                 "detailer",
                 "eye detail",
+                "teeth",
+                "mouth detail",
                 "hair detail",
                 "masked refine",
                 "inpaint parts",

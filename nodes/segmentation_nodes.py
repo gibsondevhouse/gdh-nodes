@@ -163,6 +163,7 @@ def _run_segmenter(
     keep_loaded,
     *,
     include_face_hair: bool,
+    include_mouth: bool | None = None,
 ) -> io.NodeOutput:
     include = {
         "person": include_person,
@@ -172,10 +173,11 @@ def _run_segmenter(
         "hair": include_hair,
         "skin": include_skin,
         "eyes": include_eyes,
+        "mouth": bool(include_mouth),
     }
     role_probs, gaps = segment(image, parsing_model, analysis_long_edge, keep_loaded)
     for role in gaps:
-        if include[role]:
+        if include.get(role):
             logging.warning(
                 "%s '%s' has no %s class, so the %s output is empty. Pick a model that "
                 "has one, or untick %s.",
@@ -189,6 +191,8 @@ def _run_segmenter(
         result.append(outputs["face_hair"].to(device))
     result.append(outputs["selected"].to(device))
     result.append(preview.to(device))
+    if include_mouth is not None:  # V2 only; V1 has no mouth socket
+        result.append(outputs["mouth"].to(device))
     return io.NodeOutput(*result)
 
 
@@ -283,8 +287,26 @@ class GDHSubjectSegmenterV2(io.ComfyNode):
             search_aliases=_SEARCH_ALIASES,
             is_output_node=False,
             enable_expand=False,
-            inputs=_common_inputs(),
-            outputs=_common_outputs(include_face_hair=False),
+            inputs=[
+                *_common_inputs(),
+                io.Boolean.Input(
+                    "include_mouth",
+                    default=False,
+                    label_on="on",
+                    label_off="off",
+                    tooltip=(
+                        "Tick to output the mouth: teeth area and lips. Needs a face-parsing "
+                        "model; use analysis_long_edge 1536 when the face is small."
+                    ),
+                ),
+            ],
+            outputs=[
+                *_common_outputs(include_face_hair=False),
+                io.Mask.Output(
+                    display_name="mouth",
+                    tooltip="Teeth area and lips [B, H, W]. Needs a face-parsing model.",
+                ),
+            ],
         )
 
     @classmethod
@@ -303,6 +325,7 @@ class GDHSubjectSegmenterV2(io.ComfyNode):
         analysis_long_edge,
         preview_opacity,
         keep_loaded,
+        include_mouth=False,
     ) -> io.NodeOutput:
         """Segment the photo (cached), apply the ticks, and return every mask and the preview."""
         return _run_segmenter(
@@ -310,4 +333,5 @@ class GDHSubjectSegmenterV2(io.ComfyNode):
             include_clothes, include_face, include_hair, include_skin, include_eyes,
             threshold, analysis_long_edge, preview_opacity, keep_loaded,
             include_face_hair=False,
+            include_mouth=include_mouth,
         )
