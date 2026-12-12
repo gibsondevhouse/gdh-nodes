@@ -69,7 +69,7 @@ class TestSchema(unittest.TestCase):
             self.assertIn(alias, self.schema.search_aliases)
 
     def test_input_order_and_types(self):
-        self.assertEqual([i.id for i in self.schema.inputs], INPUT_IDS)
+        self.assertEqual([i.id for i in self.schema.inputs], [*INPUT_IDS, "include_mouth"])
         types = [i.get_io_type() for i in self.schema.inputs]
         self.assertEqual(types[:2], ["IMAGE", "COMBO"])
         self.assertEqual(types[2:9], ["BOOLEAN"] * 7)
@@ -91,8 +91,8 @@ class TestSchema(unittest.TestCase):
             self.assertTrue(item.tooltip, item.id)
 
     def test_outputs(self):
-        self.assertEqual([o.display_name for o in self.schema.outputs], OUTPUT_NAMES_V2)
-        self.assertEqual([o.get_io_type() for o in self.schema.outputs], ["MASK"] * 8 + ["IMAGE"])
+        self.assertEqual([o.display_name for o in self.schema.outputs], [*OUTPUT_NAMES_V2, "mouth"])
+        self.assertEqual([o.get_io_type() for o in self.schema.outputs], ["MASK"] * 8 + ["IMAGE", "MASK"])
         self.assertEqual([o.display_name for o in self.schema_v1.outputs], OUTPUT_NAMES_V1)
         self.assertEqual([o.get_io_type() for o in self.schema_v1.outputs], ["MASK"] * 9 + ["IMAGE"])
 
@@ -103,8 +103,15 @@ class TestSchema(unittest.TestCase):
             ("GDH_SubjectSegmenterV2", OUTPUT_NAMES_V2),
         ):
             entry = manifest["nodes"][node_id]
-            self.assertEqual([i["id"] for i in entry["inputs"]], INPUT_IDS)
-            self.assertEqual([o["display_name"] for o in entry["outputs"]], expected_outputs)
+            v2 = node_id.endswith("V2")
+            self.assertEqual(
+                [i["id"] for i in entry["inputs"]],
+                [*INPUT_IDS, "include_mouth"] if v2 else INPUT_IDS,
+            )
+            self.assertEqual(
+                [o["display_name"] for o in entry["outputs"]],
+                [*expected_outputs, "mouth"] if v2 else expected_outputs,
+            )
 
 
 class TestExecute(unittest.TestCase):
@@ -119,9 +126,10 @@ class TestExecute(unittest.TestCase):
         with patch("gdh_nodes.nodes.segmentation_nodes.segment", side_effect=_fake_segment):
             return node_cls.execute(**args).args
 
-    def test_returns_nine_outputs_with_right_shapes(self):
+    def test_returns_every_output_with_right_shapes(self):
         out = self._run()
-        self.assertEqual(len(out), 9)
+        self.assertEqual(len(out), 10)
+        self.assertEqual(out[9].shape, (2, 32, 48))
         for mask in out[:8]:
             self.assertEqual(mask.shape, (2, 32, 48))
             self.assertEqual(mask.dtype, torch.float32)

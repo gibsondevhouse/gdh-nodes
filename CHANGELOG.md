@@ -6,6 +6,10 @@ No version has been tagged yet; `pyproject.toml` reads `0.1.0`.
 
 ## Unreleased
 
+### Stage 20: mouth and teeth (2026-12-12)
+
+- **Added** a `mouth` mask and `include_mouth` to `GDH_SubjectSegmenterV2`, and `mouth_*` inputs to `GDH_RegionDetail`. All are appended, so saved workflows keep their wiring.
+
 ### Stage 19: `GDH_RegionDetail` (2026-12-12)
 
 - **Added** `GDH_RegionDetail` (`GDH/Image`): masked detail pass for clothes, hair, face and eyes, each with its own switch, mask, prompt and strength. Docs: [docs/region-detail.md](docs/region-detail.md).

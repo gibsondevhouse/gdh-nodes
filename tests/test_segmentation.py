@@ -61,7 +61,7 @@ class TestClassifyLabels(unittest.TestCase):
         self.assertIn(1, roles["skin"])
 
     def test_missing_roles(self):
-        self.assertEqual(seg.missing_roles(ATR), ["eyes"])
+        self.assertEqual(seg.missing_roles(ATR), ["eyes", "mouth"])
         self.assertEqual(seg.missing_roles(CELEB), [])
 
 
@@ -206,6 +206,26 @@ class TestCache(unittest.TestCase):
             seg.cache_put(("k", i), roles, [])
         self.assertIsNone(seg.cache_get(("k", 0)))
         self.assertIsNotNone(seg.cache_get(("k", 2)))
+
+
+
+
+class TestMouth(unittest.TestCase):
+    LABELS = {0: "background", 1: "skin", 2: "mouth", 3: "u_lip", 4: "l_lip"}
+
+    def test_mouth_is_inner_mouth_and_lips_and_stays_part_of_face(self):
+        roles = seg.classify_labels(self.LABELS)
+        self.assertEqual(roles["mouth"], [2, 3, 4])
+        self.assertTrue(set(roles["mouth"]) <= set(roles["face"]))
+
+    def test_mouth_output_only_when_ticked(self):
+        probs = {r: torch.zeros(1, 8, 8) for r in ("person", *seg.PART_ROLES)}
+        probs["mouth"] = torch.ones(1, 8, 8)
+        on, _ = seg.build_masks(probs, {"mouth": True})
+        off, _ = seg.build_masks(probs, {})
+        self.assertEqual(float(on["mouth"].min()), 1.0)
+        self.assertEqual(float(on["selected"].min()), 1.0)
+        self.assertEqual(float(off["mouth"].max()), 0.0)
 
 
 if __name__ == "__main__":
