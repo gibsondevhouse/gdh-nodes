@@ -693,7 +693,7 @@
         {
           "id": "include_mouth",
           "type": "BOOLEAN",
-          "optional": false
+          "optional": true
         }
       ],
       "outputs": [
@@ -1152,7 +1152,7 @@
         {
           "id": "mouth_on",
           "type": "BOOLEAN",
-          "optional": false
+          "optional": true
         },
         {
           "id": "mouth_mask",
@@ -1162,12 +1162,12 @@
         {
           "id": "mouth_prompt",
           "type": "STRING",
-          "optional": false
+          "optional": true
         },
         {
           "id": "mouth_strength",
           "type": "FLOAT",
-          "optional": false
+          "optional": true
         }
       ],
       "outputs": [

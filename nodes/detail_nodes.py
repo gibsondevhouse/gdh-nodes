@@ -53,9 +53,12 @@ def _encode(clip, text: str):
 
 
 def _part_inputs(part: str) -> list:
+    # Parts added after release must be optional, or older API prompts are rejected.
+    late = part == "mouth"
     return [
         io.Boolean.Input(
             f"{part}_on",
+            optional=late,
             default=DEFAULT_ON[part],
             label_on="redraw",
             label_off="skip",
@@ -68,12 +71,14 @@ def _part_inputs(part: str) -> list:
         ),
         io.String.Input(
             f"{part}_prompt",
+            optional=late,
             multiline=True,
             default="",
             tooltip=f"Words for the {part} only. Empty uses the positive input.",
         ),
         io.Float.Input(
             f"{part}_strength",
+            optional=late,
             default=DEFAULT_STRENGTH[part],
             min=STRENGTH_MIN,
             max=STRENGTH_MAX,
@@ -245,7 +250,7 @@ class GDHRegionDetail(io.ComfyNode):
             sampled = _sample(
                 model, (seed + job_seed_offset(job)) % (_MAX_SEED + 1), steps, cfg, sampler_name, scheduler,
                 encoded.get(job.part, positive), negative, vae.encode(crop),
-                parts[f"{job.part}_strength"], noise_mask,
+                parts.get(f"{job.part}_strength", DEFAULT_STRENGTH[job.part]), noise_mask,
                 lambda step, *_: progress.update_absolute(done + step + 1, total),
             )
             decoded = vae.decode(sampled)
