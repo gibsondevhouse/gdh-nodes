@@ -6,6 +6,12 @@ No version has been tagged yet; `pyproject.toml` reads `0.1.0`.
 
 ## Unreleased
 
+### Stage 21 Phase 03: clarity and compatibility
+
+- **Changed** tooltips now say `end_at_step` is exclusive, how to do img2img, and that ControlNet and area conditioning are not cropped in Region Detail.
+- **Added** the Region Detail report and the segmenter preview are shown on the node itself.
+- **Fixed** `GDH_SDXLLoader` resetting its saved height on load; `GDH_ImageLoader` now follows ComfyUI's intermediate device and dtype.
+
 ### Stage 21 Phase 02: memory and speed
 
 - **Changed** lanczos resizing works one tap at a time, Tiled Finish works through a batch one image at a time, and needless tensor copies are gone. Peak extra RAM measured on CPU: 24 MP stitch 4575 to 1000 MB, four-image finish 3529 to 669 MB.
