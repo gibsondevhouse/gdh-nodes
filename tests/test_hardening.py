@@ -99,5 +99,17 @@ class TestCropInRange(unittest.TestCase):
         self.assertGreaterEqual(float(cropped.min()), 0.0)
         self.assertLessEqual(float(cropped.max()), 1.0)
 
+
+class TestStretchIsSaid(unittest.TestCase):
+    def test_stretched_crop_is_logged(self):
+        from gdh_nodes.core.inpaint_crop import crop_for_inpaint
+
+        image = torch.zeros(1, 512, 512, 3)
+        mask = torch.zeros(1, 512, 512)
+        mask[:, 32:480, 32:480] = 1.0
+        with self.assertLogs(level=logging.WARNING) as logs:
+            crop_for_inpaint(image, mask, target_size="1536x640")
+        self.assertIn("stretched", "\n".join(logs.output))
+
 if __name__ == "__main__":
     unittest.main()
