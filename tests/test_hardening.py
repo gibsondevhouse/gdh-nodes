@@ -111,5 +111,15 @@ class TestStretchIsSaid(unittest.TestCase):
             crop_for_inpaint(image, mask, target_size="1536x640")
         self.assertIn("stretched", "\n".join(logs.output))
 
+
+class TestZeroSteps(unittest.TestCase):
+    def test_no_steps_to_run_is_an_error(self):
+        from gdh_nodes.core.sdxl_ksampler import validate_sampling_params
+
+        for start, end, steps in ((20, 10000, 20), (30, 10000, 20), (5, 5, 20)):
+            with self.assertRaisesRegex(ValueError, "no steps would run"):
+                validate_sampling_params(steps=steps, cfg=5.0, start_at_step=start, end_at_step=end)
+        validate_sampling_params(steps=20, cfg=5.0, start_at_step=19, end_at_step=10000)
+
 if __name__ == "__main__":
     unittest.main()
