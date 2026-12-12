@@ -1,6 +1,8 @@
 # GDH Subject Segmenter
 
-`GDH_SubjectSegmenter` — category `GDH/Masking`
+`GDH_SubjectSegmenterV2` — category `GDH/Masking`
+
+`GDH_SubjectSegmenter` (V1) is deprecated. ComfyUI does not swap it for V2 on its own while V1 is still installed: replace the node by hand, and rewire anything that used its `face_hair` output to `selected` with only face and hair ticked.
 
 > [!NOTE]
 > Status: **Level 1 shipped (PR #8) and verified live in ComfyUI.** Tracked by [GDH-7](https://linear.app/gdh-nodes/issue/GDH-7/stage-06-gdh-subjectsegmenter-multi-person-parsing-and-hair-aware). The output contract below also settles [GDH-25](https://linear.app/gdh-nodes/issue/GDH-25/maskprep-sketch-stage-06-output-contract-soft-vs-hard-per-person-masks). Input IDs, types, defaults and order below are permanent once `node-manifest.json` locks.
@@ -62,6 +64,17 @@ A mask the model has no class for comes out empty and logs one warning naming th
 
 Clothes never include face, hair or hands, because every pixel belongs to exactly one model class.
 
+## Body parser and face parser
+
+Use two segmenter nodes when you want eyes and mouth:
+
+| Node | Model | `analysis_long_edge` | Tick |
+| --- | --- | --- | --- |
+| Body parser | `segformer_b2_clothes` | 768 | clothes, face, hair |
+| Face parser | a `jonathandinu/face-parsing` folder | 1536 on a full picture | eyes, mouth |
+
+Take only eyes and mouth from the face parser. Its `face` mask also covers shoulder and arm skin on a full picture.
+
 ## Inputs (order is permanent)
 
 | # | Input | Type | Default | Notes |
@@ -77,7 +90,7 @@ Clothes never include face, hair or hands, because every pixel belongs to exactl
 
 ## Outputs (order is permanent)
 
-`person`, `background`, `clothes`, `face`, `hair`, `skin`, `eyes`, `selected` (all `MASK` `[B, H, W]`, `float32` `0..1`) and `preview` (`IMAGE` `[B, H, W, 3]`), then `mouth` (`MASK`, last so saved workflows keep their wiring). *(Use `face` + `hair` via `selected` or `GDH_MaskPrep` if you need them combined; the legacy `face_hair` output is only kept on the deprecated `GDH_SubjectSegmenter` V1 schema, which auto-upgrades to `GDH_SubjectSegmenterV2`.)*
+`person`, `background`, `clothes`, `face`, `hair`, `skin`, `eyes`, `selected` (all `MASK` `[B, H, W]`, `float32` `0..1`) and `preview` (`IMAGE` `[B, H, W, 3]`), then `mouth` (`MASK`, last so saved workflows keep their wiring). *(Use `face` + `hair` via `selected` or `GDH_MaskPrep` if you need them combined; the `face_hair` output exists only on the deprecated V1.)*
 
 Contract for Mask Prep (settles GDH-25): `person` and `background` are soft (`background` is exactly `1 - person`); the part masks are near-binary with a thin soft edge. All people in a frame are merged into one mask. Per-person masks, if ever added, come as a new last output. Mask Prep needs no input change.
 

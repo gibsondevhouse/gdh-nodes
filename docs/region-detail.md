@@ -42,4 +42,5 @@ Outputs: `image`, `preview` (redrawn areas tinted), `report` (what ran and what 
   `analysis_long_edge` to 1536, and keep `mouth_strength` near 0.35. A prompt such as
   `natural white teeth, even teeth` helps. A closed mouth redraws the lips only.
 - Two people in one photo share one crop per part, so each face gets fewer pixels.
+- ControlNet and area conditioning are not cropped to match each part.
 - The checkpoint is loaded only when at least one part will run.
