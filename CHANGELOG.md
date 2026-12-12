@@ -6,6 +6,10 @@ No version has been tagged yet; `pyproject.toml` reads `0.1.0`.
 
 ## Unreleased
 
+### Stage 17: `GDH_TiledFinish` (2026-12-12)
+
+- **Added** `GDH_TiledFinish` (`GDH/Image`): upscale (optional upscale model), tiled low-strength redraw with tiles fitted to the image, and sharpen. Docs: [docs/tiled-finish.md](docs/tiled-finish.md); example workflow `workflows/tiled-finish-basic.json`.
+
 ### Stage 06 — `GDH_SubjectSegmenter` ([PR #8](https://github.com/gibsondevhouse/gdh-nodes/pull/8), 2026-12-07)
 
 - **Added** `GDH_SubjectSegmenter` (`GDH/Masking`): checkbox auto-masking (person, background, clothes, face, hair, skin, eyes plus a color-coded preview) with swappable SegFormer parsing models loaded from `models/gdh_segmentation`. Docs: [docs/subject-segmenter.md](docs/subject-segmenter.md). Better models are tracked in GDH-59.

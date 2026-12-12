@@ -73,6 +73,16 @@ Tick the regions you want and get clean masks for a restyle, replacing RMBG + Se
 
 See [docs/subject-segmenter.md](docs/subject-segmenter.md) for the output contract, models and recipes.
 
+### GDH Tiled Finish (`GDH_TiledFinish`, `GDH/Image`)
+
+Upscale a finished image, repaint it lightly in tiles and sharpen it, in one node:
+
+- **Tiles fitted to the image:** 1024 to 2048 is four tiles, blended across the whole overlap.
+- **Upscale model optional:** plug one in for crisper detail; otherwise lanczos.
+- **No checkpoint needed for a plain upscale:** set `redraw_strength` to 0.
+
+See [docs/tiled-finish.md](docs/tiled-finish.md) for wiring, settings and limits.
+
 ## Installation
 
 1. Clone this repository into your ComfyUI `custom_nodes` directory:
