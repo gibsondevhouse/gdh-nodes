@@ -62,5 +62,29 @@ class TestCacheKeyShape(unittest.TestCase):
             image_digest(torch.zeros(1, 64, 96, 3)), image_digest(torch.zeros(1, 96, 64, 3))
         )
 
+
+class _FakeParser:
+    def __init__(self):
+        self.moves = []
+
+    def to(self, *args, **kwargs):
+        self.moves.append((args, kwargs))
+        return self
+
+
+class TestParserUnload(unittest.TestCase):
+    def test_keep_loaded_off_unloads_even_on_a_cached_result(self):
+        from gdh_nodes.core import segmentation as seg
+
+        seg.clear_caches()
+        self.addCleanup(seg.clear_caches)
+        model = _FakeParser()
+        seg._model_cache["m"] = (model, {})
+        image = torch.zeros(1, 8, 8, 3)
+        seg.cache_put((seg.image_digest(image), "m", 768), {}, [])
+        seg.segment(image, "m", 768, keep_loaded=False)
+        self.assertNotIn("m", seg._model_cache)
+        self.assertIn((("cpu",), {}), model.moves)
+
 if __name__ == "__main__":
     unittest.main()
