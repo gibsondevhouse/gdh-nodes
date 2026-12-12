@@ -83,6 +83,12 @@ Upscale a finished image, repaint it lightly in tiles and sharpen it, in one nod
 
 See [docs/tiled-finish.md](docs/tiled-finish.md) for wiring, settings and limits.
 
+### GDH Upscale Loader (`GDH_UpscaleLoader`, `GDH/Loaders`)
+
+The upscale model and an upscale-only prompt in one node, wired straight into GDH Tiled Finish.
+
+See [docs/upscale-loader.md](docs/upscale-loader.md).
+
 ## Installation
 
 1. Clone this repository into your ComfyUI `custom_nodes` directory:
