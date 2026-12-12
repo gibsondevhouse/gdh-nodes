@@ -26,9 +26,9 @@ app.registerExtension({
         nodeType.prototype.onConfigure = function () {
             const result = onConfigure?.apply(this, arguments);
             if (this[READY_FLAG]) {
-                refreshNode(this);
+                refreshNode(this, { keepHeight: true });
             } else {
-                setupNode(this);
+                setupNode(this, 2, { keepHeight: true });
             }
             return result;
         };

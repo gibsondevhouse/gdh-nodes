@@ -6,6 +6,37 @@ No version has been tagged yet; `pyproject.toml` reads `0.1.0`.
 
 ## Unreleased
 
+### Stage 21: fixes from the fresh review
+
+- **Fixed** outward and inward feathering stepping from 100% to about 45% in one pixel; the fade is now smooth, in GDH Mask Prep and Region Detail. Saved workflows render slightly differently near mask edges.
+- **Changed** a newly added GDH Subject Segmenter starts with background unticked, so `selected` no longer covers the whole picture. Saved workflows keep their own ticks.
+
+### Stage 21 Phase 04: proof
+
+- **Changed** the tests also run on a machine with no GPU. Testing stays local (`scripts\test.ps1`); there is no hosted CI.
+- **Fixed** the Tiled Finish and Region Detail example workflows still randomising the seed, and the KSampler zero-step error giving the wrong advice when `end_at_step` is the limit.
+
+### Stage 21 Phase 03: clarity and compatibility
+
+- **Changed** tooltips now say `end_at_step` is exclusive, how to do img2img, and that ControlNet and area conditioning are not cropped in Region Detail.
+- **Added** the Region Detail report and the segmenter preview are shown on the node itself.
+- **Fixed** `GDH_SDXLLoader` resetting its saved height on load; `GDH_ImageLoader` now follows ComfyUI's intermediate device and dtype.
+
+### Stage 21 Phase 02: memory and speed
+
+- **Changed** lanczos resizing works one tap at a time, Tiled Finish works through a batch one image at a time, and needless tensor copies are gone. Peak extra RAM measured on CPU: 24 MP stitch 4575 to 1000 MB, four-image finish 3529 to 669 MB.
+- **Changed** segmenter role maps are kept in half precision, so photos up to about 36 MP stay cached.
+- **Changed** the segmenter asks ComfyUI to free GPU memory before loading a parsing model.
+
+### Stage 21 Phase 01: wrong or silent results
+
+- **Changed** `GDH_SDXLKSampler` now stops with an error when no steps would run, or when `add_noise` is disabled with no latent. Workflows that relied on either need their values fixed.
+- **Changed** the seed control on `GDH_TiledFinish` and `GDH_RegionDetail` starts on `fixed`.
+- **Changed** mask and photo shapes may differ by up to 7% before an error.
+- **Deprecated** `GDH_ExampleInvert`.
+- **Fixed** `solidify = 0` whitening the whole mask; the segmenter cache mixing up images of different shape; parsing models staying on the GPU with `keep_loaded` off; values outside 0..1 from inpaint crops; dark 16-bit images loading far too bright; Tiled Finish resizing through 8-bit; inpaint errors naming the wrong node.
+- **Added** console warnings for a stretched inpaint crop and a Region Detail run with nothing to do.
+
 ### Stage 20: mouth and teeth (2026-12-12)
 
 - **Added** a `mouth` mask and `include_mouth` to `GDH_SubjectSegmenterV2`, and `mouth_*` inputs to `GDH_RegionDetail`. All are appended, so saved workflows keep their wiring.

@@ -6,7 +6,7 @@ import logging
 from typing import Any
 
 import comfy.samplers
-from comfy_api.latest import io
+from comfy_api.latest import io, ui
 
 from ..core.mask_prep import FEATHER_MAX, GROW_MAX
 from ..core.region_detail import (
@@ -114,13 +114,14 @@ class GDHRegionDetail(io.ComfyNode):
             io.Vae.Input("vae", optional=True, lazy=True, tooltip="VAE matching model."),
             io.Conditioning.Input(
                 "positive", optional=True, lazy=True,
-                tooltip="Used for any part whose prompt is empty.",
+                tooltip="Used for any part whose prompt is empty. ControlNet and area "
+                "conditioning are not cropped to match each part.",
             ),
             io.Conditioning.Input(
                 "negative", optional=True, lazy=True, tooltip="What every part should avoid."
             ),
             io.Int.Input(
-                "seed", default=0, min=0, max=_MAX_SEED, control_after_generate=True,
+                "seed", default=0, min=0, max=_MAX_SEED, control_after_generate=io.ControlAfterGenerate.fixed,
                 tooltip="Noise seed. Each part and image gets its own fixed offset from it.",
             ),
             io.Int.Input(
@@ -224,6 +225,8 @@ class GDHRegionDetail(io.ComfyNode):
             {part: parts.get(f"{part}_mask") for part in PARTS},
             image.shape[1:3],
         )
+        if not jobs:
+            logging.warning("[GDH Region Detail] nothing to redraw: %s", "; ".join(notes))
         prompts = {job.part: _text(parts.get(f"{job.part}_prompt")) for job in jobs}
         if jobs:
             wired = {"model": model, "vae": vae, "negative": negative}
@@ -259,4 +262,4 @@ class GDHRegionDetail(io.ComfyNode):
         out, preview, report = detail_parts(
             image, jobs, masks, notes, grow=grow, feather=feather, redraw=redraw
         )
-        return io.NodeOutput(out, preview, report)
+        return io.NodeOutput(out, preview, report, ui=ui.PreviewText(report))
