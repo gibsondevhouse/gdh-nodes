@@ -117,7 +117,8 @@ def read_upright(path: str) -> tuple[Image.Image, Image.Image]:
 
     if img.mode in _INT_MODES:
         values = np.asarray(img, dtype=np.float32)
-        top = 65535.0 if float(values.max(initial=0.0)) > 255.0 else 255.0
+        sixteen = img.mode.startswith("I;16") or float(values.max(initial=0.0)) > 255.0
+        top = 65535.0 if sixteen else 255.0
         gray = np.clip(values / top, 0.0, 1.0)
         img = Image.fromarray((gray * 255.0 + 0.5).astype(np.uint8), mode="L")
     elif img.mode not in _RGBA_SAFE_MODES:  # CMYK, YCbCr, LAB, HSV, F ...

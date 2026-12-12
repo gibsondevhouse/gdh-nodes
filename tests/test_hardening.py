@@ -143,5 +143,16 @@ class TestFloatResize(unittest.TestCase):
         out = _resize(torch.full((1, 8, 8, 3), 0.5004), 16, 16, "lanczos")
         self.assertLess(float((out - 0.5004).abs().max()), 1e-4)
 
+
+class TestDark16Bit(unittest.TestCase):
+    def test_dark_16_bit_png_stays_dark(self):
+        from gdh_nodes.core.image_loader import read_upright
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "dark.png")
+            Image.fromarray(np.full((4, 4), 200, dtype=np.uint16)).save(path)
+            rgb, _ = read_upright(path)
+        self.assertLessEqual(max(rgb.getextrema()[0]), 1)
+
 if __name__ == "__main__":
     unittest.main()
