@@ -178,5 +178,14 @@ class TestSeedStartsFixed(unittest.TestCase):
             seed = next(i for i in node.GET_SCHEMA().inputs if i.id == "seed")
             self.assertEqual(seed.control_after_generate, comfy_io.ControlAfterGenerate.fixed)
 
+
+class TestInvertDeprecated(unittest.TestCase):
+    def test_example_invert_and_segmenter_v1_are_deprecated(self):
+        from gdh_nodes.nodes.example_nodes import GDHExampleInvert
+        from gdh_nodes.nodes.segmentation_nodes import GDHSubjectSegmenter
+
+        self.assertTrue(GDHExampleInvert.GET_SCHEMA().is_deprecated)
+        self.assertTrue(GDHSubjectSegmenter.GET_SCHEMA().is_deprecated)
+
 if __name__ == "__main__":
     unittest.main()
