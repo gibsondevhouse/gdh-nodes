@@ -272,11 +272,22 @@ def grow_shrink_op(mask: torch.Tensor, amount: int) -> torch.Tensor:
 
 
 def _local_max(mask: torch.Tensor, radius: int) -> torch.Tensor:
-    """Largest mask value within ``radius`` of each pixel (square window, one axis at a time)."""
-    x = mask.unsqueeze(1)
-    x = F.max_pool2d(x, (1, 2 * radius + 1), stride=1, padding=(0, radius))
-    x = F.max_pool2d(x, (2 * radius + 1, 1), stride=1, padding=(radius, 0))
-    return x.squeeze(1)
+    """Largest mask value within ``radius`` of each pixel (square window, one axis at a time).
+
+    The window is built by doubling, so a wide feather costs little more than a narrow one.
+    """
+    size = 2 * radius + 1
+    out = mask
+    for dim in (mask.ndim - 1, mask.ndim - 2):
+        pad = (radius, radius) if dim == mask.ndim - 1 else (0, 0, radius, radius)
+        x = F.pad(out, pad)  # zeros: masks are never negative
+        span = 1
+        while 2 * span <= size:
+            x = torch.maximum(x.narrow(dim, 0, x.shape[dim] - span), x.narrow(dim, span, x.shape[dim] - span))
+            span *= 2
+        rest = size - span
+        out = torch.maximum(x.narrow(dim, 0, x.shape[dim] - rest), x.narrow(dim, rest, x.shape[dim] - rest))
+    return out
 
 
 def _gaussian_blur(mask: torch.Tensor, radius: int, sigma: float) -> torch.Tensor:
