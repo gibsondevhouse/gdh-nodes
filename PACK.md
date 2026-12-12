@@ -28,6 +28,7 @@ Personal-first, shareable ComfyUI V3 (`comfy_api.latest`) custom node pack focus
 | `GDH_InpaintCrop` | `GDH/Inpaint` | Crop & scale to an SDXL bucket (or Full Canvas) with typed `GDH_STITCH` payload and crop preview | [docs/inpaint-crop-stitch.md](docs/inpaint-crop-stitch.md) |
 | `GDH_InpaintStitch` | `GDH/Inpaint` | Paste a sampled crop back into the untouched full-resolution original photo | [docs/inpaint-crop-stitch.md](docs/inpaint-crop-stitch.md) |
 | `GDH_TiledFinish` | `GDH/Image` | Upscale, tiled redraw and sharpen for a finished image | [docs/tiled-finish.md](docs/tiled-finish.md) |
+| `GDH_UpscaleLoader` | `GDH/Loaders` | Upscale model plus an upscale-only prompt | [docs/upscale-loader.md](docs/upscale-loader.md) |
 | `GDH_ExampleInvert` | `GDH/Examples` | Starter dev-only example node blending an image with its RGB-inverted copy (alpha preserved) | — |
 
 ## Roadmap
